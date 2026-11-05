@@ -229,9 +229,9 @@ AgentSON makes four bounded compliance claims:
 
 > AgentSON provides a structured, commonly used, machine-readable format (JSON) for agent session data. It does not create the legal right — it makes the right exercisable.
 
-### 2. Transparency support (EU AI Act Art. 52)
+### 2. Transparency support (EU AI Act Art. 50)
 
-> AgentSON captures AI-generated content traces in a machine-readable format, enabling downstream transparency tooling. It is not itself a transparency compliance system.
+> AgentSON captures AI-generated content traces in a machine-readable format, supporting evidence for the Art. 50 obligation, when deployed by a provider or deployer. It is not itself a transparency compliance system.
 
 ### 3. Audit readiness (Art. 5(2))
 
@@ -380,7 +380,7 @@ OUTPUT BEHAVIOR
 1. GDPR Article 15 (Right of access): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0679
 2. GDPR Article 20 (Right to data portability): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0679
 3. ICO guidance on data portability: https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-data-portability
-4. EU AI Act Article 52 (Transparency): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1689
+4. EU AI Act Article 50 (Transparency): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1689
 5. GDPR Article 5 (Principles relating to processing): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0679
 
 ### Trace reconstruction research

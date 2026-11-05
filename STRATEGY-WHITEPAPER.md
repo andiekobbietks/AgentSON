@@ -382,7 +382,7 @@ AgentSON sits at the convergence of:
 
 2. **Market timing** — The AI agent runtime ecosystem is fragmenting across 30+ tools and frameworks (OpenClaw, Claude Code, Cursor, LangGraph, CrewAI, AutoGen, opencode, etc.). None share a portable representation format. Network effects are unclaimed.
 
-3. **Regulatory tailwind** — GDPR Art. 20 and EU AI Act Art. 52 create legal demand for portable, structured, provenance-tracked agent session data.
+3. **Regulatory tailwind** — GDPR Art. 20 and EU AI Act Art. 50 (transparency) create legal demand for portable, structured, provenance-tracked agent session data that supports evidence for those obligations, when deployed by a provider or deployer.
 
 4. **Technical defensibility** — Open event schema, provenance model, replay semantics, cross-runtime import/export architecture, and versioned spec with backward compatibility. Adjacent research (narrative reconstruction, browser capture, healthcare) is separated into follow-up papers — the core format is simpler to specify and harder to displace once adopted.
 

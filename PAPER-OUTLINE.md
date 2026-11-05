@@ -99,9 +99,9 @@ This paper does **not** propose a reconstruction or gap-filling system. Reconstr
 
 ### 2.4 Regulatory context
 
-**GDPR Article 20 (Right to data portability):** Requires controllers to provide personal data in a structured, commonly used, machine-readable format. Most AI coding agents provide no export mechanism, making this right technically unexercisable. AgentSON's structured export format directly enables compliance.
+**GDPR Article 20 (Right to data portability):** Requires controllers to provide personal data in a structured, commonly used, machine-readable format. Most AI coding agents provide no export mechanism, making this right technically unexercisable. AgentSON's structured export format supports controllers in meeting that obligation; it does not create the right.
 
-**EU AI Act Article 52 (Transparency):** Requires AI-generated content to be identifiable. AgentSON's provenance-aware event format supports downstream transparency tooling.
+**EU AI Act Article 50 (Transparency):** Requires providers and deployers to ensure AI-generated content is identifiable. AgentSON's provenance-aware event format supports evidence for that obligation, when deployed by a provider or deployer.
 
 ### 2.5 Systems engineering perspective: antirez on memory bandwidth and architecture
 

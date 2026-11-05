@@ -44,7 +44,7 @@ The same lock-in problem exists everywhere:
 | AI coding | OpenAI, Anthropic, Google | Session transcripts, reasoning traces |
 | Development | Cursor, Copilot, Claude Code | Code context, edit history |
 
-**GDPR Article 20** gives you the right to export your data in a machine-readable format. **The EU AI Act** requires transparency about AI-generated content. Most tools don't provide this. AgentSON does.
+**GDPR Article 20** gives you the right to export your data in a machine-readable format. **The EU AI Act** requires providers and deployers to mark AI-generated content so it stays identifiable. Most tools don't provide this. AgentSON supports evidence for both obligations, when deployed by a provider or deployer.
 
 The FreeStyle Libre reader (`readers/libre.py`) was the first reader built — not because glucose data is the most important, but because it's the most personal. If the format can handle medical time-series data, it can handle anything.
 
@@ -222,7 +222,7 @@ Memory systems (MCP, bespoke databases) don't give you portable answers to those
 
 - **Institutional knowledge** — Preserve the operational life of every agent independently of where it ran
 - **Vendor independence** — Change runtimes, keep the record
-- **Compliance** — GDPR Art. 20 + EU AI Act Art. 52
+- **Compliance** — supports evidence for GDPR Art. 20 and EU AI Act Art. 50, when deployed by a provider or deployer
 - **Training-data export** — Export to Unsloth/Olive for fine-tuning
 
 ---

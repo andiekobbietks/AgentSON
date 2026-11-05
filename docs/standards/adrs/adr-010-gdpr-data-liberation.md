@@ -32,7 +32,7 @@ Every AI coding tool stores your prompts, code, and session data. Under GDPR, yo
 
 > "Users of AI systems that generate synthetic text... shall ensure that the outputs of the AI system are marked in a machine-readable format."
 
-The EU AI Act requires transparency about AI-generated content. AgentSON captures the full trace — what the AI did, what it generated, what tools it used — in a machine-readable format that satisfies transparency requirements.
+The EU AI Act requires providers and deployers to keep AI-generated content identifiable. AgentSON captures the full trace — what the AI did, what it generated, what tools it used — in a machine-readable format that supports evidence for that obligation, when deployed by a provider or deployer. It does not itself satisfy the obligation.
 
 ### What This Means
 
@@ -40,7 +40,7 @@ The EU AI Act requires transparency about AI-generated content. AgentSON capture
 |-------|-------------|-------------|-------------------|
 | Access your data | GDPR Art. 15 | Most tools: no export | AgentSON exports everything |
 | Export your data | GDPR Art. 20 | Most tools: no portable format | AgentSON is the portable format |
-| Transparency | EU AI Act Art. 52 | Most tools: opaque | AgentSON captures full trace |
+| Transparency | EU AI Act Art. 50 | Most tools: opaque | AgentSON supports evidence for the obligation, when deployed by a provider or deployer |
 | Right to explanation | GDPR Art. 22 | Most tools: no audit trail | AgentSON has every thought + action |
 
 ## The Unsloth Analogy
@@ -51,7 +51,7 @@ The EU AI Act requires transparency about AI-generated content. AgentSON capture
 | Before | GPU cluster + PhD needed | No export API, vendor lock-in |
 | After | Single GPU, hours | One CLI command, portable JSON |
 | Who benefits | Individual developers, small teams | Individual developers, small teams |
-| Legal basis | N/A | GDPR Art. 20, EU AI Act Art. 52 |
+| Legal basis | N/A | GDPR Art. 20; EU AI Act Art. 50 (evidence support) |
 | Business model | Open source, freemium | Open source, Apache 2.0 |
 
 ## Decision
@@ -59,7 +59,7 @@ The EU AI Act requires transparency about AI-generated content. AgentSON capture
 AgentSON is the Unsloth of session data. Not because it's technically similar — but because it serves the same role in the ecosystem:
 
 1. **Democratizes access** — makes something previously only available to big players accessible to everyone
-2. **Legal backing** — GDPR and EU AI Act give users the right; AgentSON makes it exercisable
+2. **Legal backing** — GDPR gives users the right; the EU AI Act places transparency duties on providers and deployers. AgentSON supports evidence for both, when deployed by a provider or deployer
 3. **Open source** — Apache 2.0, no telemetry, no vendor lock-in
 4. **Community-driven** — every new reader makes the format more valuable
 
@@ -96,7 +96,7 @@ Every developer using AI coding tools has this right. Most don't know how to exe
 
 Unsloth democratized model training. AgentSON democratizes data ownership.
 
-Both serve the same constituency: individual developers and small teams who want the capabilities that were previously only available to big labs. Both are open source. Both are backed by legal rights (Unsloth by open research norms, AgentSON by GDPR and the EU AI Act).
+Both serve the same constituency: individual developers and small teams who want the capabilities that were previously only available to big labs. Both are open source. Both are grounded in law (Unsloth by open research norms, AgentSON by GDPR rights and EU AI Act duties on providers and deployers).
 
 The $60B question isn't whether this data is valuable. It's who gets to use it.
 
