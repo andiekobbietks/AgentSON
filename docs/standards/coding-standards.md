@@ -72,7 +72,7 @@ Every dependency is a liability. It can be abandoned, hacked, or become incompat
 2. **Check if it's pre-existing.** `git stash` (or check `master` directly) and rerun. Matters for how it gets reported and whether it's something to just fix quietly or flag as a regression.
 3. **Decide scope before touching code.** Is this a mechanical one-line fix, or does it reveal a design question (a missing spec field, a missing core command, a litmus-test violation)? Fix the former. Flag the latter and stop — don't unilaterally decide a spec change or scope call belongs to you.
 4. **Fix it, then re-run the exact reproduction that found it.** "The code looks right now" is not verification. The same failing case from step 1 must now pass.
-5. **Write or extend a real test**, using real data where available. If only synthetic data is available, say so explicitly rather than implying it's been verified against something real.
+5. **Write or extend a test** that exercises the relevant behaviour. Prefer synthetic fixtures. Use real data only for authorised private validation, and never commit it to the public repository.
 6. **Run pyrefly** on every file touched.
 7. **State exactly what was tested vs. assumed.** No "should work now."
 8. **CHANGELOG entry** naming the root cause, not just "fixed bug."

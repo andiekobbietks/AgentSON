@@ -99,9 +99,7 @@ AgentSON is a technical interchange format. It does not guarantee complete captu
 
 ## Regulatory Context
 
-Data portability and AI-system record-keeping requirements may be relevant to some AgentSON use cases. Their application depends on the data, system, organisational role and legal context. For example, GDPR Article 20 applies only under defined conditions, while EU AI Act Article 12 concerns the logging capability of high-risk AI systems.
-
-AgentSON may support technical workflows involving export, inspection and provenance. It does not fulfil a legal obligation or establish compliance by itself.
+Some legal and organisational frameworks require data portability or event record-keeping in defined circumstances. Applicability depends on the data, system, organisational role and legal context. AgentSON may support technical workflows involving export, inspection and provenance, but using the format does not fulfil a legal obligation or establish compliance by itself.
 
 ---
 

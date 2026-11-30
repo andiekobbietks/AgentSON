@@ -1,6 +1,6 @@
 # Getting Support
 
-AgentSON is an open-source project in alpha. Support is provided on a best-effort basis; there is no guaranteed response time or commercial support commitment.
+AgentSON is an open-source project in alpha. Support is provided on a best-effort basis; response times are not guaranteed.
 
 - **Bug reports:** use GitHub Issues and include the version, environment, expected behaviour and a minimal sanitised reproduction.
 - **Feature proposals:** open an issue describing the user problem before prescribing a large implementation.
