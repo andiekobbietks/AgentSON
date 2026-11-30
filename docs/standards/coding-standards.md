@@ -52,8 +52,6 @@ Use the documented schema and stream conventions. Avoid hidden dependencies on a
 
 ---
 
----
-
 ## Minimal Dependencies
 
 **If you can do it in 20 lines, don't import a library.**
@@ -82,7 +80,7 @@ Every dependency is a liability. It can be abandoned, hacked, or become incompat
 
 **Rule:** If you can't point to the command that reproduced the bug and the command that proved the fix, you haven't finished — you've guessed.
 
-**Why:** A bug "fixed" without reproduction is a bug hidden, not solved. This is the same discipline as "Test Against Real Data," applied to the moment a problem is found rather than only to the moment new code is written.
+**Why:** A bug "fixed" without reproduction is a bug hidden, not solved. Use a reproducible synthetic test case and preserve privacy when investigating real-world reports.
 
 ---
 
@@ -95,8 +93,6 @@ Real-world inputs can be used for private development where authorised, but must
 **Rule:** Each reader should have synthetic fixtures covering representative valid inputs, malformed inputs, missing fields and known source-specific edge cases. Keep any real-world validation data private and access-controlled.
 
 **Why:** Reproducibility matters, but it does not justify publishing personal or confidential session data.
-
----
 
 ---
 

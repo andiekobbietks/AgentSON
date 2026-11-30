@@ -52,8 +52,6 @@ Use the documented schema and stream conventions. Avoid hidden dependencies on a
 
 ---
 
----
-
 ## Minimal Dependencies
 
 **If you can do it in 20 lines, don't import a library.**
@@ -75,8 +73,6 @@ Real-world inputs can be used for private development where authorised, but must
 **Rule:** Each reader should have synthetic fixtures covering representative valid inputs, malformed inputs, missing fields and known source-specific edge cases. Keep any real-world validation data private and access-controlled.
 
 **Why:** Reproducibility matters, but it does not justify publishing personal or confidential session data.
-
----
 
 ---
 
