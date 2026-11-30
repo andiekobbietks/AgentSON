@@ -29,9 +29,21 @@ Thumbs.db
 *.AgentSON
 *.agentson
 
-# But keep curated examples
+# Curated examples are explicitly allow-listed below.
 !examples/*.AgentSON
 !examples/*.agentson
+
+# Never publish raw session exports or local dogfood captures.
+examples/opencode_ses_*.agentson
+examples/opencode_ses_*.AgentSON
+examples/chatgpt_*
+examples/cursor-cline-aider-readers-session.*
+examples/devtools_download_this_video_in_the_scene.*
+examples/all_sessions.agentson
+examples/dogfood-session-*
+examples/*discussion*.agentson
+exports/
+raw-exports/
 
 # Secrets
 .env
@@ -41,7 +53,6 @@ Thumbs.db
 training/
 
 # Exports
-exports/
 *.xlsx
 
 # Local virtual environments

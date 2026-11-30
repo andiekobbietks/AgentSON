@@ -1,18 +1,18 @@
 # Coding Standards
 
-Non-negotiable rules for how we write code.
+Engineering rules for contributors.
 
 ---
 
 ## No PII in Repo
 
-**Never commit personal file paths, names, or identifiers.**
+**Never commit personal file paths, names, host identifiers or private project locations.**
 
-`C:\Users\LLM-Test\Documents\...` is PII. It reveals a username, a directory structure, potentially a real name. Replace with `~/...` equivalents.
+Use neutral examples such as `~/workspace/example` or `/home/example-user/project`. Do not include an actual username, home-directory layout, host name or private project path.
 
-**Rule:** Before any commit, grep for `C:\Users\` and replace with `~/`. Before any push, rewrite history if PII leaked.
+**Rule:** Scan staged changes and generated fixtures for personal paths, identifiers and secrets before committing. If sensitive data has already been published, revoke exposed credentials, assess the scope and follow the repository's security-incident process. History rewriting may be necessary, but coordinate it because it invalidates existing clones and references.
 
-**Why:** A public repo with PII is a security risk and a privacy violation.
+**Why:** Public repositories are copied, indexed and retained by third parties. Minimise identifying and security-sensitive information before publication.
 
 ---
 
@@ -32,7 +32,7 @@ Not even "anonymous usage statistics." Not even "error reporting." If the user d
 
 **Never depend on one company's API or format.**
 
-If OpenAI shuts down tomorrow, AgentSON still works. If GitHub goes down, the CLI still works. If Supabase disappears, the local files still work.
+If an external provider becomes unavailable, the core format and local files should remain usable.
 
 **Rule:** Every external service is optional. Every core feature works offline.
 
@@ -40,15 +40,17 @@ If OpenAI shuts down tomorrow, AgentSON still works. If GitHub goes down, the CL
 
 ---
 
-## Single File Output
+## Portable Records
 
-**One .AgentSON file = one complete session.**
+**A record should be independently understandable and exchangeable.**
 
-No sidecar files, no database entries, no config dependencies. One file has everything: schema, entries, metadata, context.
+Use the documented schema and stream conventions. Avoid hidden dependencies on a particular database, service or runtime.
 
-**Rule:** If you need a second file to understand the first file, the format is broken.
+**Rule:** Preserve the information needed to interpret a record, including provenance and relevant metadata. Document when a conversion requires sidecar data or loses information.
 
-**Why:** A single file can be emailed, shared, archived, version-controlled.
+**Why:** Portability depends on explicit structure and semantics, not a particular storage layout.
+
+---
 
 ---
 
@@ -64,15 +66,17 @@ Every dependency is a liability. It can be abandoned, hacked, or become incompat
 
 ---
 
-## Test Against Real Data
+## Safe Test Fixtures
 
-**Synthetic test data lies. Real data tells the truth.**
+**Public tests and examples must use synthetic data.**
 
-Test fixtures should come from real sessions, not hand-crafted examples. Real data has edge cases, missing fields, weird encodings.
+Real-world inputs can be used for private development where authorised, but must not be committed or copied into public issues, pull requests, logs or documentation. Sanitisation must account for indirect identifiers and confidential content, not just usernames and obvious secrets.
 
-**Rule:** Every reader must have at least one test fixture from a real export.
+**Rule:** Each reader should have synthetic fixtures covering representative valid inputs, malformed inputs, missing fields and known source-specific edge cases. Keep any real-world validation data private and access-controlled.
 
-**Why:** If it works on clean data but breaks on real data, it doesn't work.
+**Why:** Reproducibility matters, but it does not justify publishing personal or confidential session data.
+
+---
 
 ---
 

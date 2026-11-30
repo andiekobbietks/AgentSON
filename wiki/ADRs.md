@@ -12,12 +12,11 @@ ADRs capture significant architectural decisions with context and rationale.
 | 002 | [JSON over SQLite](ADR-002) | 2026-07-05 | Accepted |
 | 003 | [Vendor Neutral](ADR-003) | 2026-07-05 | Accepted |
 | 004 | [Amber Design Tokens](ADR-004) | 2026-07-05 | Accepted |
-| 005 | [Nightscout Integration](ADR-005) | 2026-07-05 | Accepted |
 | 006 | [GitHub Pages](ADR-006) | 2026-07-05 | Accepted |
 | 007 | [CodeRabbit](ADR-007) | 2026-07-05 | Accepted |
 | 008 | [Trace Data Interchange](ADR-008) | 2026-07-05 | Accepted |
 | 009 | [OSI Open Interchange](ADR-009) | 2026-07-05 | Accepted |
-| 010 | [GDPR Data Liberation](ADR-010) | 2026-07-05 | Accepted |
+| 010 | [Data Portability and Regulatory Scope](ADR-010) | 2026-07-05 | Accepted |
 | 011 | [Rename to AgentSON](ADR-011) | 2026-07-05 | Accepted |
 | 012 | [Academic Literature Relationship](ADR-012) | 2026-07-05 | Accepted |
 | 013 | [CLI Scope Violation (finetune/push/pull)](ADR-013) | 2026-07-06 | Accepted |
