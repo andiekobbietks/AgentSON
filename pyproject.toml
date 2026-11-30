@@ -47,6 +47,8 @@ dev = [
     "pyrefly>=0.1",
     "PyYAML>=6.0",
     "cryptography>=42.0",
+    "PyYAML>=6.0",
+    "cryptography>=42.0",
 ]
 chatgpt = []  # ChatGPT importer uses only stdlib
 
