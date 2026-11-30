@@ -45,6 +45,8 @@ dependencies = [
 dev = [
     "pytest>=7.0",
     "pyrefly>=0.1",
+    "PyYAML>=6.0",
+    "cryptography>=42.0",
 ]
 chatgpt = []  # ChatGPT importer uses only stdlib
 
