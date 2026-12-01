@@ -61,35 +61,44 @@ def message_page():
                 "time": {"created": 2000},
                 "agent": "build",
                 "model": {"providerID": "example", "modelID": "model-x"},
-                "content": [
-                    {
-                        "type": "reasoning",
-                        "id": "prt_reason",
-                        "text": "Inspect source",
-                        "time": {"start": 2100},
-                    },
-                    {
-                        "type": "text",
-                        "id": "prt_text",
-                        "text": "I found the issue",
-                        "time": {"start": 2200},
-                    },
-                    {
-                        "id": "call_1",
-                        "type": "tool",
-                        "name": "bash",
-                        "executed": True,
-                        "state": {
-                            "status": "completed",
-                            "input": {"command": "pytest"},
-                            "content": [{"type": "text", "text": "2 passed"}],
-                        },
-                        "time": {"start": 2500, "end": 3000},
-                    },
-                ],
+                "content": {
+                    "type": "reasoning",
+                    "text": "Inspect source",
+                    "time": {"start": 2100},
+                },
             },
             {
                 "id": "msg_3",
+                "type": "assistant",
+                "time": {"created": 2200},
+                "agent": "build",
+                "model": {"providerID": "example", "modelID": "model-x"},
+                "content": {
+                    "type": "text",
+                    "text": "I found the issue",
+                },
+            },
+            {
+                "id": "msg_4",
+                "type": "assistant",
+                "time": {"created": 2500},
+                "agent": "build",
+                "model": {"providerID": "example", "modelID": "model-x"},
+                "content": [{
+                    "id": "call_1",
+                    "type": "tool",
+                    "name": "bash",
+                    "executed": True,
+                    "state": {
+                        "status": "completed",
+                        "input": {"command": "pytest"},
+                        "content": [{"type": "text", "text": "2 passed"}],
+                    },
+                    "time": {"start": 2500, "end": 3000},
+                }],
+            },
+            {
+                "id": "msg_5",
                 "type": "synthetic",
                 "time": {"created": 3500},
                 "text": "Imported historical context",
@@ -134,7 +143,7 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["entries"][1]["provenance"]["source"] == "export"
     assert result["entries"][5]["source"] == "system"
     assert result["metadata"]["source_id_map"]["3"] == {
-        "message_id": "msg_2", "part_id": "call_1"
+        "message_id": "msg_4", "part_id": "call_1"
     }
     assert result["metadata"]["capture"]["response_sha256"]
     assert result["context"]["working_directory"] == "/workspace/demo"
