@@ -238,7 +238,11 @@ class TestAgainstRealRepoArtifacts:
         content = REAL_INDEX_PATH.read_text(encoding="utf-8")
         assert content.count("</head>") == 1
 
-    def test_real_generated_index_contains_theme_content(self):
-        theme_content = REAL_THEME_PATH.read_text(encoding="utf-8")
+    def test_real_navigation_index_is_self_contained(self):
         index_content = REAL_INDEX_PATH.read_text(encoding="utf-8")
-        assert theme_content in index_content
+        assert "<!doctype html>" in index_content.lower()
+        assert "--accent: #ffb000" in index_content
+        assert "Architecture Decision Records" in index_content
+        # The current index is a self-contained navigation page, not the
+        # legacy Bootstrap accordion output consumed by the old theme script.
+        assert "bootstrap.min.css" not in index_content
