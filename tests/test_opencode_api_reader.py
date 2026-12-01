@@ -167,6 +167,9 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["metadata"]["capture"]["pagination_complete"] is True
     assert result["metadata"]["capture"]["pending_inbox_included"] is True
     assert result["metadata"]["capture"]["pending_inbox_count"] == 2
+    assert result["metadata"]["capture"]["consistency"] == "best_effort_non_atomic_multi_endpoint_read"
+    assert result["metadata"]["capture"]["capture_started_at"].endswith("Z")
+    assert result["metadata"]["capture"]["capture_completed_at"].endswith("Z")
     assert [entry["type"] for entry in result["entries"]] == [
         "user-query", "thought", "answer", "action", "observation", "observation"
     ]
