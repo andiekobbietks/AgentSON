@@ -1,61 +1,67 @@
-# Wiki SOP: Publishing the AgentSON GitHub Wiki
+# W-015: Publishing the AgentSON GitHub Wiki
 
-**Status:** Maintained procedure for publishing the checked-in wiki source.
+**Status:** Maintained wiki publishing procedure  
+**Source of truth:** `docs/wiki/` in the main AgentSON repository  
+**Published destination:** `https://github.com/andiekobbietks/AgentSON/wiki`
 
-## Important distinction
+## Purpose
 
-The maintained, checked-in source for wiki pages is under docs/wiki/. The root wiki/ directory contains historical redirect pages only. The GitHub-hosted wiki, when enabled, is a separate Git repository ending in .wiki.git. Keep it in sync only after the checked-in source has been reviewed and merged.
+Publish reviewed Markdown pages from the main repository to the separate GitHub Wiki repository without confusing the two Git histories or accidentally committing wiki content to the main repository.
 
-## Prerequisites
+## Required controls
 
-- Wiki feature enabled in the main GitHub repository.
-- Git installed.
-- Permission to edit the repository wiki.
-- Authentication configured through Git Credential Manager, GitHub CLI or SSH.
+- Make and review wiki edits in a branch of the main AgentSON repository first.
+- Do not publish unreviewed working-tree files.
+- Do not place access tokens in remote URLs, shell history, scripts, documentation or chat.
+- Use an approved Git credential manager, GitHub CLI authentication or SSH. Never print credentials.
+- Publish only after the source change has been approved and merged.
 
-## Clone the wiki repository
+## Publishing procedure
 
-~~~bash
-git clone https://github.com/andiekobbietks/AgentSON.wiki.git
-cd AgentSON.wiki
-~~~
+1. Confirm the approved source commit on the main repository's default branch.
+2. Clone the wiki repository into a separate directory:
 
-If cloning fails, confirm the wiki exists and that your GitHub account has access. Do not place a token in the remote URL.
+   ```bash
+   git clone https://github.com/andiekobbietks/AgentSON.wiki.git agentson-wiki-publish
+   cd agentson-wiki-publish
+   ```
 
-## Edit and publish
+3. Confirm the wiki repository's configured default branch:
 
-1. Edit the source page under docs/wiki/ in the main repository.
-2. Check links, headings, schema versions and feature status against the source-of-truth files.
-3. Review the diff for personal data, secrets and stale commands.
-4. Submit the main-repository documentation change through its branch/PR workflow.
-5. After review and merge, copy the approved docs/wiki pages into the separate wiki clone.
-6. Check the wiki diff, commit and push using the configured Git credential helper or SSH remote.
+   ```bash
+   git remote -v
+   git status --short --branch
+   git branch --show-current
+   git remote show origin
+   ```
 
-~~~bash
-git status
-git diff --check
-git add .
-git commit -m "docs(wiki): align AgentSON wiki mirror"
-git push origin master
-~~~
+4. Copy only the approved Markdown files from the main repository's `docs/wiki/` directory into the wiki clone. Preserve expected wiki page names, including `Home.md` where applicable.
+5. Review the wiki clone before staging:
 
-The push above applies only to the separate wiki repository if its configured default branch is master. Do not push directly to the main AgentSON master branch; follow SOP-015 and SOP-016.
+   ```bash
+   git status --short
+   git diff --check
+   git diff --stat
+   git diff
+   ```
 
-## Security rules
+6. Confirm that no secrets, customer sessions, private Platform details or unrelated files are included.
+7. Commit and push from inside the wiki clone, using the configured credential manager:
 
-- Never embed access tokens or passwords in a remote URL, script, wiki page or shell history.
-- Prefer SSH or Git Credential Manager / GitHub CLI authentication.
-- Revoke credentials that may have been exposed.
-- Do not publish raw private session exports, personal data or secrets as wiki examples.
+   ```bash
+   git add -- '*.md'
+   git diff --cached --check
+   git diff --cached
+   git commit -m "Publish reviewed AgentSON wiki updates"
+   git push origin HEAD
+   ```
 
-## Source-of-truth rule
+8. Open the hosted wiki and verify the updated pages and internal links. Record the published commit and verification result in the main repository's change record.
 
-The main repository files are authoritative:
+## Recovery
 
-- README.md, PRD.md and STATUS.md
-- docs/architecture/
-- spec/v1.2-entries.json, spec/v1.2.json and spec/ontology.md
-- spec/ADR-*.md
-- docs/standards/
+If the push is rejected, do not force-push. Fetch and inspect remote changes, reconcile them with the approved source, rerun the checks, and push a normal commit. If the wrong files were staged, unstage them and inspect the working tree before proceeding.
 
-The wiki is a navigable explanation and mirror, not a competing specification. Update the source-of-truth document and its wiki mirror in the same reviewed change.
+## Boundary
+
+The wiki is a published documentation mirror. The main repository remains the authoritative source. This procedure does not authorise direct edits to the main repository's default branch or publication of private Platform documentation.
