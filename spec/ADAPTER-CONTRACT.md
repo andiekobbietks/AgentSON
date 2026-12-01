@@ -35,7 +35,7 @@ Each adapter MUST report:
 - `metadata.capture.adapter_name` and `metadata.capture.adapter_version`
 - source session and message/part identifiers where exposed, retained in metadata when the entry schema has no dedicated field
 
-Adapter-specific metadata extensions must be documented. For the OpenCode reader, `metadata.source_id_map`, `metadata.source_message_metadata` and `metadata.unmapped_message_types` are capture extensions, not new canonical event primitives. Consumers that do not understand them may ignore them without changing the meaning of canonical entries.
+Adapter-specific metadata extensions must be documented. For the OpenCode reader, `metadata.source_id_map`, `metadata.source_message_metadata`, `metadata.unmapped_message_types` and `metadata.pending_inbox` are capture extensions, not new canonical event primitives. `pending_inbox` records queued user/synthetic/compaction/move inputs that have not yet been delivered; it must not be re-labelled as executed history. Consumers that do not understand these extensions may ignore them, but must not then claim that pending session state was preserved.
 
 Do not invent an interface version when the runtime does not expose one.
 
