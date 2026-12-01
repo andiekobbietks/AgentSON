@@ -112,7 +112,7 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["tool"]["name"] == "opencode"
     assert result["tool"]["version"] == "2.4.1"
     assert result["agent"]["provider"] == "example"
-    assert result["metadata"]["capture"]["source_interface"] == "http-api-v2"
+    assert result["metadata"]["capture"]["source_interface"] == "http-api-v2-experimental-session-routes"
     assert result["metadata"]["capture"]["source_interface_version"] == "v2"
     assert result["metadata"]["capture"]["event_stream_consumed"] is False
     assert result["metadata"]["capture"]["pagination_complete"] is True
