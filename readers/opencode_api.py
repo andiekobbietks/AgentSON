@@ -239,6 +239,16 @@ class OpenCodeAPIReader:
                 message_model = message.get("model")
                 if isinstance(message_model, dict):
                     model = message_model
+                message_error = message.get("error")
+                if isinstance(message_error, dict) and message_error.get("message"):
+                    append_entry({
+                        "type": "observation",
+                        "agent": agent_id,
+                        "source": "system",
+                        "text": str(message_error["message"]),
+                        **({"timestamp": message_time} if message_time is not None else {}),
+                        "provenance": self._provenance("export", message_time),
+                    }, message_id)
                 content_items = message.get("content", [])
                 if not isinstance(content_items, list):
                     content_items = []
@@ -330,13 +340,9 @@ class OpenCodeAPIReader:
                         )
                 continue
 
-            if message_type in {"synthetic", "system", "skill", "compaction"}:
-                text_value = str(
-                    message.get("text")
-                    or message.get("summary")
-                    or message.get("name")
-                    or message_type
-                )
+            if message_type in {"synthetic", "system", "skill", "compaction", "idle",
+                                "agent-switched", "model-switched", "location-switched"}:
+                text_value = self._message_event_text(message_type, message)
                 append_entry({
                     "type": "observation",
                     "agent": "opencode",
@@ -359,6 +365,8 @@ class OpenCodeAPIReader:
                     "provenance": self._provenance("export", message_time),
                 }
                 shell_status_value = self._map_shell_status(shell_status)
+                if shell_status == "exited" and isinstance(message.get("exit"), (int, float)) and message["exit"] != 0:
+                    shell_status_value = "error"
                 if shell_status_value:
                     action["status"] = shell_status_value
                 append_entry(action, message_id)
@@ -481,6 +489,28 @@ class OpenCodeAPIReader:
             **({"timestamp": timestamp} if timestamp is not None else {}),
             "provenance": OpenCodeAPIReader._provenance("export", timestamp),
         }, message_id, part_id)
+
+    @staticmethod
+    def _message_event_text(message_type: str, message: Dict[str, Any]) -> str:
+        if message_type in {"synthetic", "system"}:
+            return str(message.get("text", ""))
+        if message_type == "skill":
+            return str(message.get("text") or message.get("name") or "OpenCode skill event")
+        if message_type == "compaction":
+            return str(message.get("summary") or "OpenCode session compaction")
+        if message_type == "idle":
+            return "OpenCode session execution ended: " + str(message.get("outcome", "unknown"))
+        if message_type == "agent-switched":
+            return "OpenCode agent changed to: " + str(message.get("agent", "unknown"))
+        if message_type == "model-switched":
+            model = message.get("model") if isinstance(message.get("model"), dict) else {}
+            return "OpenCode model changed to: %s/%s" % (
+                model.get("providerID", "unknown"), model.get("modelID", "unknown")
+            )
+        if message_type == "location-switched":
+            location = message.get("location") if isinstance(message.get("location"), dict) else {}
+            return "OpenCode location changed to: " + str(location.get("directory", "unknown"))
+        return "OpenCode event: " + message_type
 
     @staticmethod
     def _provenance(source: str, timestamp: Optional[int]) -> Dict[str, Any]:
