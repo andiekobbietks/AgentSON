@@ -115,7 +115,10 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
         FakeResponse(message_page()),
     ]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses) as urlopen:
-        result = OpenCodeAPIReader().read_session("ses_123")
+        result = OpenCodeAPIReader(
+            include_working_directory=True,
+            include_attachment_metadata=True,
+        ).read_session("ses_123")
 
     assert result["$schema"] == "https://agentson.dev/schema/v1.2.json"
     assert result["tool"]["name"] == "opencode"
@@ -289,3 +292,17 @@ def test_known_session_lifecycle_messages_are_mapped_not_marked_unmapped():
     assert result["metadata"]["unmapped_message_types"] == {}
     assert "execution ended: succeeded" in result["entries"][0]["text"]
     assert "example/model-y" in result["entries"][1]["text"]
+
+
+
+def test_sensitive_path_and_attachment_names_are_omitted_by_default():
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(message_page())]
+    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
+        result = OpenCodeAPIReader().read_session("ses_123")
+    assert "context" not in result
+    source_meta = result["metadata"]["source_message_metadata"]["msg_1"]
+    assert source_meta["file_count"] == 1
+    assert source_meta["attachment_content_retained"] is False
+    assert "file_descriptors" not in source_meta
+    assert "agents" not in source_meta
+    assert "skills" not in source_meta
