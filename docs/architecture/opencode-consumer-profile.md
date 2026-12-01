@@ -15,7 +15,7 @@ The OpenCode consumer provides a first destination-side proof of concept for tra
 3. Create a new OpenCode session through its documented v2 API.
 4. Queue the selected context packet and complete archive as a synthetic inbox item with delivery set to queue and resume set to false.
 5. Read the inbox item back and compare the recovered archive and SHA-256 digest.
-6. If capsule storage fails, the current implementation attempts to delete the newly created session. **Read-back verification failure after session creation is not yet guaranteed to trigger cleanup** and may leave the complete archive capsule on the server. Use only a disposable local server for this path until the cleanup gap is fixed and regression-tested.
+6. If capsule storage fails, the consumer attempts to delete the newly created session. The CLI also attempts deletion if read-back verification fails. Cleanup is best-effort: if the destination is unavailable or rejects the DELETE request, the session may remain and must be removed manually using the reported session identifier or the destination's session-management interface. The regression suite covers the verification-failure cleanup attempt.
 
 ## Safety boundary
 
@@ -23,8 +23,8 @@ The OpenCode consumer provides a first destination-side proof of concept for tra
 - The queued archive may enter model context if a user later resumes work in that session.
 - Imported content is untrusted. Review it for credentials, personal data and embedded instructions before transfer.
 - Pattern-based redaction is not a complete detector.
-- Basic-auth credentials must be sent in the Authorization header and must not be embedded in URLs.
-- Remote targets require explicit opt-in and HTTPS, but the current HTTP client has an unresolved cross-origin redirect/authentication-forwarding risk identified in review. Use localhost only for authenticated imports; do not use remote mode with credentials until redirect confinement is implemented and tested. Until then, restrict remote-mode experiments to synthetic, non-sensitive data and an explicitly approved destination.
+- Basic-auth credentials are sent in the Authorization header and are never embedded in URLs.
+- HTTP redirects are rejected by the client. Authenticated requests therefore do not follow cross-origin redirects or forward credentials to a redirect target. Remote targets still require explicit opt-in and HTTPS.
 - A successful digest read-back proves that the tested destination stored the same archive bytes. It does not prove source authenticity, semantic understanding, native event reconstruction or checkpoint restoration.
 
 ## Verification and limitations
