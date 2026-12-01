@@ -34,6 +34,8 @@ Each adapter MUST report:
 - `metadata.capture.adapter_name` and `metadata.capture.adapter_version`
 - source session and message/part identifiers where exposed, retained in metadata when the entry schema has no dedicated field
 
+Adapter-specific metadata extensions must be documented. For the OpenCode reader, `metadata.source_id_map`, `metadata.source_message_metadata` and `metadata.unmapped_message_types` are capture extensions, not new canonical event primitives. Consumers that do not understand them may ignore them without changing the meaning of canonical entries.
+
 Do not invent an interface version when the runtime does not expose one.
 
 ## 4. Observation and evidence rules
