@@ -26,5 +26,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+      - name: Install ADR viewer
+        run: python -m pip install adr-viewer
+      - name: Generate sanitized ADR index for validation
+        run: |
+          adr-viewer \
+            --adr-path docs/standards/adrs/ \
+            --output docs/standards/adr-index.html \
+            --title "AgentSON — Architecture Decision Records"
+          python .github/workflows/apply_adr_theme.py
       - name: Run test suite
         run: python -m pytest -q
