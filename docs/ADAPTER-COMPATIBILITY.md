@@ -6,6 +6,7 @@
 | Runtime / protocol | Candidate interface | Interface class | Capture approach | Important limits | AgentSON status |
 |---|---|---|---|---|---|
 | OpenCode v2 | HTTP API: `/api/info`, `/api/session`, `/api/session/{id}/message` | Public documented API | Snapshot pull with cursor pagination across persisted message pages | `/api/event` is volatile; slow consumers overflow and events during disconnection are missed | Existing SQLite reader; v2 HTTP snapshot reader in this branch; separate v2 archive-capsule consumer |
+| OpenCode v2 experimental session log | `GET /api/experimental/session/{id}/log` | Public documented experimental API | Sequence-based per-session event log; `log.synced` marks the captured watermark | Experimental and may change without compatibility guarantees; separate parser/checkpoint tests required | Planned; not consumed by the snapshot reader |
 | OpenCode | Plugin hooks | Public lifecycle hook | Observe tool lifecycle at plugin boundary | Hook coverage and version compatibility must be tested; not a durable event store | Planned |
 | Claude Code | Hooks: PreToolUse, PostToolUse, failure and session events | Public lifecycle hook | Hook event ingestion | Permission denials and pre-execution failures need separate event coverage; hook delivery is not a durable ledger | Research complete; adapter planned |
 | Claude Code | OpenTelemetry | Public telemetry interface | Correlate traces and operational spans | Telemetry is not a substitute for semantic tool lifecycle events; configuration-dependent | Planned |
@@ -29,7 +30,7 @@
 
 1. Prefer documented APIs, lifecycle hooks and open protocols over private runtime storage.
 2. Keep local database readers as separately named fallbacks where they remain useful.
-3. Treat live streams as observations, not durable event logs, unless the source guarantees replay and continuity.
+3. Treat live streams as observations, not durable event logs, unless the source guarantees replay and continuity. OpenCode v2 distinguishes its volatile global `/api/event` stream from its experimental per-session durable log; do not conflate them.
 4. Keep evidence capture separate from semantic interpretation and policy enforcement.
 5. A missing event means **unknown**, not **did not happen**.
 6. Do not claim conformance, full fidelity or production readiness based only on a successful connection.
@@ -63,4 +64,4 @@ sessions = reader.list_sessions(limit=20)
 snapshot = reader.read_session(sessions[0]["id"])
 ```
 
-This returns an AgentSON v1.2 session envelope. The capture metadata records the HTTP interface, OpenCode server version, adapter version, response SHA-256 digests, and whether all persisted message pages were read. It does not consume `GET /api/event`, claim gap-free live capture, or provide policy enforcement. User attachment descriptors are retained, but base64 attachment contents are deliberately not copied into the archive. Review and redact sensitive session content before storing or sharing the result.
+This returns an AgentSON v1.2 session envelope. The capture metadata records the HTTP interface, OpenCode server version, adapter version, response SHA-256 digests, and whether all persisted message pages were read. It does not consume `GET /api/event` or the experimental per-session log, claim gap-free native-event capture, or provide policy enforcement. User attachment descriptors are retained, but base64 attachment contents are deliberately not copied into the archive. Review and redact sensitive session content before storing or sharing the result.
