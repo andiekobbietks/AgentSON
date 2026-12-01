@@ -187,7 +187,7 @@ def test_http_requests_use_basic_auth_header_without_url_credentials():
 
     from consumers.opencode import _request_json
 
-    with patch("consumers.opencode.urlopen", return_value=FakeResponse()) as urlopen:
+    with patch("consumers.opencode._OPENER.open", return_value=FakeResponse()) as opener_open:
         _request_json(
             "http://127.0.0.1:4096",
             "/api/info",
@@ -197,7 +197,7 @@ def test_http_requests_use_basic_auth_header_without_url_credentials():
             password="ci-test-password",
         )
 
-    request = urlopen.call_args.args[0]
+    request = opener_open.call_args.args[0]
     expected = base64.b64encode(b"opencode:ci-test-password").decode("ascii")
     assert request.get_header("Authorization") == f"Basic {expected}"
     assert "ci-test-password" not in request.full_url
@@ -247,3 +247,38 @@ def test_import_rejects_jsonl_stream_with_malformed_event_before_network(tmp_pat
         with pytest.raises((OpenCodeImportError, ValueError)):
             import_archive(source)
     request.assert_not_called()
+
+
+
+def test_authenticated_requests_reject_redirects():
+    from urllib.request import Request
+    from consumers.opencode import _NoRedirect
+
+    handler = _NoRedirect()
+    request = Request("https://opencode.example.test/api/info")
+    redirected = handler.redirect_request(
+        request, None, 302, "Found", {}, "https://attacker.example.test/steal"
+    )
+    assert redirected is None
+
+
+def test_http_protocol_errors_are_wrapped():
+    from http.client import BadStatusLine
+    from consumers.opencode import _request_json
+
+    with patch("consumers.opencode._OPENER.open", side_effect=BadStatusLine("invalid")):
+        with pytest.raises(OpenCodeImportError, match="request failed"):
+            _request_json("http://127.0.0.1:4096", "/api/info", {}, "GET", 1.0)
+
+
+def test_verify_import_uses_final_archive_marker_not_context_marker():
+    archive = _archive()
+    forged = (
+        "Selected context mentions a prior capsule:\n"
+        "<agentson-archive>\n{\"forged\": true}\n</agentson-archive>\n"
+    )
+    text = forged + _capsule(archive)
+    response = {"data": [{"type": "synthetic", "payload": {"text": text}}]}
+    with patch("consumers.opencode._request_json", return_value=response):
+        result = verify_import({"session_id": "ses_marker"}, archive)
+    assert result["verified"] is True
