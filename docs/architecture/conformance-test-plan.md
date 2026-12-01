@@ -1,6 +1,6 @@
 # Cross-Harness Conformance Test Plan
 
-**Status:** C0 archive validation baseline plus an experimental OpenCode archive-capsule consumer with mocked API contract tests; no live C2 result yet  
+**Status:** C0 archive validation baseline plus an experimental OpenCode archive-capsule consumer and a new OpenCode v2 HTTP snapshot reader; the new reader's tests are added but not yet verified in CI  
 **Target contract:** AgentSON v1.2 canonical JSON session envelope  
 **Related decisions:** Specification ADR-024; `docs/architecture/session-interoperability.md`; [OpenCode Consumer Profile](opencode-consumer-profile.md)
 
@@ -28,7 +28,7 @@ Run locally:
 
 ```bash
 python -m pip install pytest jsonschema
-python -m pytest -q tests/conformance/test_canonical_archive.py tests/test_opencode_real_sample.py tests/test_opencode_consumer.py tests/test_chatgpt_importer.py
+python -m pytest -q tests/conformance/test_canonical_archive.py tests/test_opencode_real_sample.py tests/test_opencode_consumer.py tests/test_opencode_api_reader.py tests/test_chatgpt_importer.py
 ```
 
 The suite and fixtures are:
@@ -38,6 +38,7 @@ The suite and fixtures are:
 - `.github/workflows/conformance.yml`
 - Production-reader regression: `tests/test_opencode_real_sample.py`
 - OpenCode consumer contract tests: `tests/test_opencode_consumer.py`
+- OpenCode v2 public HTTP API snapshot-reader tests: `tests/test_opencode_api_reader.py` (mocked API responses; execution status pending)
 - Live ChatGPT-export → AgentSON → OpenCode v2 integration: `tests/integration/test_opencode_live.py`
 - Synthetic ChatGPT-shaped source fixture: `tests/fixtures/chatgpt_synthetic_export.json`
 - ChatGPT importer v1.2 conformance: `tests/test_chatgpt_importer.py`
@@ -75,7 +76,7 @@ The following matrix is a test programme, not a claim that these pairs currently
 
 | Producer | Consumer | Current evidence | Next requirement |
 |---|---|---|---|
-| OpenCode | AgentSON OpenCode consumer | OpenCode reader and v2 consumer adapter exist; 32 focused tests and a pinned CLI 2.2.5 live import/read-back test pass. | Capture a version-identified source session through the production reader, then compare producer semantics against the consumer archive; native event mapping remains a separate gap. |
+| OpenCode | AgentSON OpenCode consumer | Existing SQLite source reader, new documented v2 HTTP snapshot reader, and v2 archive-capsule consumer are separate modules. Consumer evidence: 32 focused tests and a pinned CLI 2.2.5 live import/read-back test pass. New HTTP-reader tests are added but not yet verified. | Run the new HTTP-reader tests; capture a version-identified source session through the production reader, then compare producer semantics against the consumer archive. Native event mapping remains a separate gap. |
 | ChatGPT export | OpenCode | Production ChatGPT importer → v1.2 archive → live OpenCode 2.2.5 inbox read-back passes using an explicitly synthetic source fixture. | Repeat with a permissioned, sanitised real ChatGPT export fixture and add semantic comparison before claiming C2. |
 | Claude Code | OpenCode | Dedicated source reader exists; no consumer pair test. | Add a sanitised source fixture and live receiving-harness test. |
 | Aider | Cline | Dedicated readers exist; no canonical archive consumer import path. | Implement and test a receiving adapter; do not treat reader presence as import support. |
