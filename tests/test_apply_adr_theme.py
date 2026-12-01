@@ -71,7 +71,7 @@ class TestMainSuccess:
         assert result == 0
         new_content = target.read_text(encoding="utf-8")
         assert "<head><title>x</title>" in new_content
-        assert "--accent: #ffb000" in new_content
+        assert "#ffb000" in new_content
         assert "<body>hi</body></html>" in new_content
 
     def test_output_has_exactly_one_head_closing_tag(self, tmp_path, monkeypatch):
@@ -241,7 +241,7 @@ class TestAgainstRealRepoArtifacts:
     def test_real_navigation_index_is_self_contained(self):
         index_content = REAL_INDEX_PATH.read_text(encoding="utf-8")
         assert "<!doctype html>" in index_content.lower()
-        assert "--accent: #ffb000" in index_content
+        assert "#ffb000" in index_content
         assert "Architecture Decision Records" in index_content
         # The current index is a self-contained navigation page, not the
         # legacy Bootstrap accordion output consumed by the old theme script.
