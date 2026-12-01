@@ -66,7 +66,7 @@ Agent Session Insights is not automatically absorbed into Platform. Keep it inde
 2. Define and test the adapter contract and conformance suite.
 3. Keep runtime adapters and canonical format work in Core.
 4. Audit the existing public `agentson_platform/` package before extraction.
-5. Reconcile the private `agentson-platform` repository's existing Data Rights Intelligence scope with the broader Platform boundary; do not silently replace its purpose.
+5. Reconcile Platform's existing product commitments with the broader product boundary without exposing private implementation details.
 6. Integrate Agent Session Insights through documented contracts.
 7. Integrate AKCloud only through explicit, tested interfaces.
 
