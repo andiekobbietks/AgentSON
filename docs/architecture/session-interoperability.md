@@ -142,3 +142,18 @@ This is the basis for conformance reporting, release notes, standards mapping an
 ## 13. Conformance test programme
 
 The executable test baseline and staged producer/consumer requirements are defined in [Cross-Harness Conformance Test Plan](conformance-test-plan.md). A successful C0 archive test is not evidence of C2 adapter interoperability or C4 resumption.
+
+
+## 14. OpenCode integration boundaries
+
+The repository contains three separate OpenCode integration directions. They must not be described as one interchangeable adapter:
+
+| Module | Direction | Interface | Capability boundary |
+|---|---|---|---|
+| `readers/opencode.py` | Source → AgentSON | Local SQLite store | Reads persisted local session data; storage coupling and version sensitivity remain relevant. |
+| `readers/opencode_api.py` | Source → AgentSON | Documented OpenCode v2 HTTP API | Reads session metadata and cursor-paginated persisted message projections. It does not consume the volatile `/api/event` stream or claim complete live-event capture. |
+| `consumers/opencode.py` | AgentSON → OpenCode | OpenCode v2 HTTP API | Imports a validated v1.2 archive as one queued synthetic archive capsule. It does not reconstruct native events or resume the source execution. |
+
+The v2 snapshot reader records the OpenCode server version, interface version, response digests, source message/part identifiers, pagination coverage and deliberately omitted attachment bytes. It maps observed source messages into v1.2 entries and reports unmapped message types rather than silently dropping them. Its dedicated tests use mocked API responses; do not label those tests passed until CI or a local run confirms them.
+
+OpenCode documents `GET /api/event` as a volatile event stream: slow consumers can overflow and fail, and events during disconnection are missed. A live adapter must therefore record disconnects and coverage gaps and reconcile against persisted message state where possible. The snapshot reader deliberately avoids using the event stream as its source of truth.
