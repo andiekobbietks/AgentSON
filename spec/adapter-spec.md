@@ -1,7 +1,9 @@
 # AgentSON Adapter Specification
 
-**Status:** Draft v1.0
+**Status:** Historical draft v1.0; normative adapter requirements are in [ADAPTER-CONTRACT.md](ADAPTER-CONTRACT.md)  
 **Date:** 06 July 2026
+
+> **Compatibility notice:** This document predates Specification ADR-024. Its code and mapping examples are illustrative historical material, not a current mandatory adapter interface. The canonical v1.2 archive is a single JSON session envelope, not a JSONL stream. Use [ADAPTER-CONTRACT.md](ADAPTER-CONTRACT.md) for current requirements on documented interfaces, evidence, provenance, correlation, completeness, privacy and conformance.
 
 ---
 
@@ -11,13 +13,13 @@ Adapters translate between execution backends (CDP, MCP, browser-use, extensions
 
 1. Receives operations from its backend
 2. Canonicalises them to AgentSON primitives
-3. Emits entries to the .agentson stream
+3. Maps source observations into the canonical v1.2 envelope or an explicitly versioned stream/transport contract
 
 ---
 
-## Adapter Interface
+## Historical Adapter Interface Example
 
-Every adapter MUST implement:
+The following pseudocode is retained for lineage only. It is not a requirement that every reader, hook adapter, API client or consumer implement these exact methods:
 
 ```javascript
 class AgentSONAdapter {
