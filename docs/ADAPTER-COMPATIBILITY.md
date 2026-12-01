@@ -45,3 +45,21 @@
 - MCP specification: https://modelcontextprotocol.io/specification/
 - W3C Trace Context: https://www.w3.org/TR/trace-context/
 - Cisco L8/L9 paper: https://arxiv.org/abs/2511.19699
+
+
+## OpenCode API snapshot reader
+
+The new `readers.opencode_api.OpenCodeAPIReader` is separate from the existing SQLite reader:
+
+```python
+from readers.opencode_api import OpenCodeAPIReader
+
+reader = OpenCodeAPIReader(
+    base_url="http://127.0.0.1:4096",
+    # password can also be supplied through OPENCODE_SERVER_PASSWORD
+)
+sessions = reader.list_sessions(limit=20)
+snapshot = reader.read_session(sessions[0]["id"])
+```
+
+This returns an AgentSON v1.2 session document. The capture metadata records the HTTP interface, adapter version, response SHA-256 digests and `snapshot_only` completeness. It does not consume `GET /event`, claim gap-free live capture, or provide policy enforcement. Review and redact sensitive session content before storing or sharing the result.
