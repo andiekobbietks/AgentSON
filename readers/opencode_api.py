@@ -11,6 +11,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -112,6 +113,8 @@ class OpenCodeAPIReader:
         """Read a persisted session snapshot via GET /session/{id}/message."""
         if not session_id or "/" in session_id or "\\" in session_id:
             raise ValueError("session_id must be a non-empty opaque identifier")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", session_id):
+            raise ValueError("session_id cannot be represented by the AgentSON v1.2 id field")
 
         encoded_id = urllib.parse.quote(session_id, safe="")
         session_payload = self._request_json("/session")
@@ -170,7 +173,9 @@ class OpenCodeAPIReader:
                 part_type = part.get("type")
                 agent_id = "user" if role == "user" else "opencode"
                 provenance_source = "user" if role == "user" else "export"
-                timestamp = self._part_timestamp(part, message_time)
+                timestamp = self._part_timestamp(
+                    part, message_time if part_type != "tool" else None
+                )
                 common: Dict[str, Any] = {
                     "agent": agent_id,
                     "provenance": {
@@ -293,11 +298,16 @@ class OpenCodeAPIReader:
             "entries": entries,
             "metadata": {
                 "capture": {
+                    "source_platform": "opencode",
                     "source_interface": "http-api",
+                    "source_interface_version": "unknown",
                     "source_endpoint": message_path,
                     "capture_mode": "snapshot",
+                    "observation_state": "observed",
                     "completeness": "snapshot_only",
-                    "adapter": "agentson.readers.opencode_api",
+                    "event_stream_consumed": False,
+                    "status_mapping": "OpenCode tool state.status normalized to AgentSON action.status",
+                    "adapter_name": "agentson.readers.opencode_api",
                     "adapter_version": self.ADAPTER_VERSION,
                     "response_sha256": dict(self.response_digests),
                 },
