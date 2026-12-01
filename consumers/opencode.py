@@ -12,9 +12,10 @@ import json
 import os
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Union
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from jsonschema import Draft202012Validator
 
@@ -22,6 +23,16 @@ DEFAULT_BASE_URL = "http://127.0.0.1:4096"
 API_PREFIX = "/api"
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "spec" / "v1.2.json"
 _LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    """Reject redirects so authenticated requests never forward credentials."""
+
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        return None
+
+
+_OPENER = build_opener(_NoRedirect)
 
 
 class OpenCodeImportError(RuntimeError):
@@ -96,9 +107,9 @@ def _request_json(
         method=method,
     )
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with _OPENER.open(request, timeout=timeout) as response:
             raw = response.read()
-    except (HTTPError, URLError, TimeoutError, OSError) as exc:
+    except (HTTPError, URLError, HTTPException, TimeoutError, OSError) as exc:
         raise OpenCodeImportError(f"OpenCode request failed for {path}: {exc}") from exc
     if not raw:
         return {}
@@ -120,6 +131,21 @@ def _api_request(
     if password is None:
         return _request_json(base_url, path, payload, method, timeout)
     return _request_json(base_url, path, payload, method, timeout, password)
+
+
+def delete_session(
+    session_id: str,
+    *,
+    base_url: str = DEFAULT_BASE_URL,
+    allow_remote: bool = False,
+    password: Optional[str] = None,
+    timeout: float = 15.0,
+) -> None:
+    """Best-effort deletion of a session created by a failed import/verification."""
+    endpoint = _validate_endpoint(base_url, allow_remote)
+    if not isinstance(session_id, str) or not session_id:
+        raise ValueError("session_id must be a non-empty string")
+    _api_request(endpoint, f"{API_PREFIX}/session/{session_id}", {}, "DELETE", timeout, password)
 
 
 def _archive_digest(archive: Mapping[str, Any]) -> str:
@@ -310,9 +336,11 @@ def verify_import(
             continue
         start = "<agentson-archive>\n"
         end = "\n</agentson-archive>"
-        if start not in text or end not in text:
+        # The archive is appended last. Anchor extraction to that final block
+        # so marker-like text in selected context cannot forge read-back.
+        if not text.endswith(end) or start not in text:
             continue
-        embedded = text.split(start, 1)[1].split(end, 1)[0]
+        embedded = text.rsplit(start, 1)[1][:-len(end)]
         try:
             recovered = json.loads(embedded)
         except json.JSONDecodeError as exc:
