@@ -30,12 +30,13 @@ A local CLI or reference viewer may remain when independently useful and not ser
 
 ## Product relationships
 
+This document describes repository-level boundaries only. It does not enumerate unreleased product names, proprietary modules, commercial roadmap items or internal Platform architecture.
+
 | Product | Responsibility | Dependency |
 |---|---|---|
 | AgentSON Core | Open format, SDK, adapters, validation and local tools | Independent |
 | AgentSON Platform | Optional ingestion, catalogue, indexing, reporting and integration services | Consumes released Core interfaces |
 | Agent Session Insights | Standalone session inspection/analysis consumer | Consumes Core records and documented interfaces |
-| AgentSON Assurance | Governance/evidence-management capability | Initially a Platform module |
 | AKCloud | Governed execution, sandboxing, host-side controls | Integrates through documented contracts |
 
 Agent Session Insights is not automatically absorbed into Platform. Keep it independently usable while evaluating reusable backend services.
