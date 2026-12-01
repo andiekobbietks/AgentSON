@@ -1,4 +1,4 @@
-"""OpenCode v2 public HTTP API snapshot reader.
+"""OpenCode v2 experimental session-route HTTP API snapshot reader.
 
 This complements readers.opencode (the local SQLite reader) and
 consumers.opencode (the receiving-harness archive-capsule consumer).
@@ -25,7 +25,7 @@ class OpenCodeAPIError(RuntimeError):
 
 
 class OpenCodeAPIReader:
-    """Read OpenCode v2 sessions through its documented HTTP API."""
+    """Read OpenCode v2 sessions through its documented experimental session routes."""
 
     SCHEMA_VERSION = "1.2"
     ADAPTER_VERSION = "0.1.0"
@@ -432,7 +432,7 @@ class OpenCodeAPIReader:
                 "parts": content_count,
                 "capture": {
                     "source_platform": "opencode",
-                    "source_interface": "http-api-v2",
+                    "source_interface": "http-api-v2-experimental-session-routes",
                     "source_interface_version": "v2",
                     "source_server_version": str(server_version) if server_version else "unknown",
                     "source_openapi_version": "3.1.0",
