@@ -39,4 +39,4 @@ Implementations should preserve provenance, identify missing or transformed info
 
 ## Consequences
 
-Public documentation must describe legal provisions narrowly and distinguish technical support from legal compliance. Any claim of compliance must be evaluated in the context of the specific system, data, organisational role and applicable controls.
+Public documentation must describe legal provisions narrowly and distinguish technical support from legal compliance. Any claim of compliance must be evaluated in the context of the specific system, data, organisational role and applicable controls. Revalidate the applicable consolidated legal text and guidance before relying on a particular implementation.
