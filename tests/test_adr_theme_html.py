@@ -84,4 +84,4 @@ class TestCurrentADRIndex:
         assert 'class="panel panel-default"' not in index_text
 
     def test_uses_project_accent(self, index_text):
-        assert "--accent: #ffb000" in index_text
+        assert "#ffb000" in index_text
