@@ -235,14 +235,14 @@ def test_invalid_json_raises_api_error():
 def test_unmapped_message_types_are_explicitly_recorded():
     page = {
         "data": [
-            {"id": "msg_x", "type": "model-switched", "time": {"created": 10}, "model": {}}
+            {"id": "msg_x", "type": "future-event-v3", "time": {"created": 10}}
         ],
         "cursor": {"next": None},
     }
     responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page)]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
         result = OpenCodeAPIReader().read_session("ses_123")
-    assert result["metadata"]["unmapped_message_types"] == {"model-switched": 1}
+    assert result["metadata"]["unmapped_message_types"] == {"future-event-v3": 1}
     assert "not mapped" in result["entries"][0]["text"]
 
 
@@ -262,3 +262,21 @@ def test_password_environment_variable_is_opencode_password():
     with patch.dict("os.environ", {"OPENCODE_PASSWORD": "secret"}, clear=True):
         reader = OpenCodeAPIReader()
     assert reader.password == "secret"
+
+
+
+def test_known_session_lifecycle_messages_are_mapped_not_marked_unmapped():
+    page = {
+        "data": [
+            {"id": "msg_idle", "type": "idle", "time": {"created": 20}, "outcome": "succeeded"},
+            {"id": "msg_model", "type": "model-switched", "time": {"created": 30},
+             "model": {"providerID": "example", "modelID": "model-y"}},
+        ],
+        "cursor": {"next": None},
+    }
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page)]
+    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
+        result = OpenCodeAPIReader().read_session("ses_123")
+    assert result["metadata"]["unmapped_message_types"] == {}
+    assert "execution ended: succeeded" in result["entries"][0]["text"]
+    assert "example/model-y" in result["entries"][1]["text"]
