@@ -249,8 +249,12 @@ class OpenCodeAPIReader:
                         **({"timestamp": message_time} if message_time is not None else {}),
                         "provenance": self._provenance("export", message_time),
                     }, message_id)
-                content_items = message.get("content", [])
-                if not isinstance(content_items, list):
+                raw_content = message.get("content", [])
+                if isinstance(raw_content, dict):
+                    content_items = [raw_content]
+                elif isinstance(raw_content, list):
+                    content_items = raw_content
+                else:
                     content_items = []
                 content_count += len(content_items)
 
