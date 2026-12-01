@@ -1,4 +1,3 @@
-import io
 import json
 from unittest.mock import patch
 
@@ -17,13 +16,14 @@ class FakeResponse:
     def __exit__(self, *args):
         return False
 
-    def read(self):
-        return self.payload
+    def read(self, size=-1):
+        return self.payload if size < 0 else self.payload[:size]
 
 
-def test_snapshot_maps_user_assistant_reasoning_and_tool_parts():
+def test_snapshot_maps_user_assistant_reasoning_tool_and_provenance():
     session_payload = [{
         "id": "ses_123",
+        "title": "Fix the bug",
         "directory": "/workspace/demo",
         "time": {"created": 1000, "updated": 5000},
     }]
@@ -53,7 +53,7 @@ def test_snapshot_maps_user_assistant_reasoning_and_tool_parts():
                     "status": "completed",
                     "input": {"command": "pytest"},
                     "output": "2 passed",
-                    "time": {"start": 2500},
+                    "time": {"start": 2500, "end": 3000},
                 },
             },
         ],
@@ -62,21 +62,34 @@ def test_snapshot_maps_user_assistant_reasoning_and_tool_parts():
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
         result = OpenCodeAPIReader().read_session("ses_123")
 
+    assert result["$schema"] == "https://agentson.dev/schema/v1.2.json"
+    assert result["version"] == "1.2"
     assert result["tool"]["name"] == "opencode"
     assert result["agent"]["provider"] == "example"
     assert result["metadata"]["capture"]["source_interface"] == "http-api"
     assert result["metadata"]["capture"]["completeness"] == "snapshot_only"
     assert [entry["type"] for entry in result["entries"]] == [
-        "user-query", "thought", "answer", "action"
+        "stream-meta", "user-query", "thought", "answer", "action", "observation"
     ]
-    action = result["entries"][-1]
+    action = result["entries"][-2]
+    observation = result["entries"][-1]
     assert action["tool"] == "bash"
     assert action["status"] == "success"
+    assert action["tool_call_id"] == "call_1"
     assert action["correlation_id"] == "call_1"
-    assert action["output"] == "2 passed"
+    assert action["args"] == {"command": "pytest"}
     assert action["timestamp"] == 2500
-    assert action["provenance"]["confidence"] == "confirmed"
+    assert observation["source"] == "tool"
+    assert observation["text"] == "2 passed"
+    assert observation["timestamp"] == 3000
+    assert result["entries"][1]["provenance"]["source"] == "user"
+    assert result["entries"][2]["provenance"]["source"] == "export"
+    assert result["metadata"]["source_id_map"]["4"] == {
+        "message_id": "msg_2", "part_id": "prt_tool"
+    }
+    assert result["metadata"]["capture"]["response_sha256"]
     assert result["context"]["working_directory"] == "/workspace/demo"
+    assert result["task"] == "Fix the bug"
 
 
 def test_rejects_unsafe_session_id():
@@ -90,6 +103,7 @@ def test_list_sessions_orders_by_updated_time_and_limits():
         {"id": "old", "time": {"updated": 100}},
         {"id": "new", "time": {"updated": 900}},
         {"id": "mid", "time": {"updated": 500}},
+        {"id": "unknown", "time": {}},
     ]
     with patch(
         "readers.opencode_api.urllib.request.urlopen",
@@ -110,3 +124,12 @@ def test_invalid_json_raises_api_error():
     ):
         with pytest.raises(OpenCodeAPIError):
             OpenCodeAPIReader().list_sessions()
+
+
+def test_response_size_limit_is_enforced():
+    with patch(
+        "readers.opencode_api.urllib.request.urlopen",
+        return_value=FakeResponse([{"id": "session"}]),
+    ):
+        with pytest.raises(OpenCodeAPIError, match="size limit"):
+            OpenCodeAPIReader(max_response_bytes=2).list_sessions()
