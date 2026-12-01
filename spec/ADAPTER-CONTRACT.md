@@ -16,7 +16,8 @@ Every adapter capability MUST declare one of these classes:
 
 | Class | Meaning | Example |
 |---|---|---|
-| Public documented API | Explicitly documented and intended for integration | OpenCode HTTP API |
+| Public documented API | Explicitly documented and intended for integration, with a stated stability commitment | Stable versioned APIs |
+| Public documented experimental API | Documented but explicitly experimental or version-sensitive | OpenCode v2 session routes and experimental per-session event log |
 | Public lifecycle hook | Documented callback or hook with a defined lifecycle | Claude Code hooks |
 | Open protocol | Interoperable protocol specification | MCP / JSON-RPC |
 | Export or local store | User-accessible persisted data, potentially version-sensitive | OpenCode SQLite |
