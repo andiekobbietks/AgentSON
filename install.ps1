@@ -1,27 +1,12 @@
-# PowerShell script to install AgentSON
-# Clear problematic files and install
+# Install AgentSON from the current repository
+$ErrorActionPreference = "Stop"
 
-# Remove problematic executable files
-if (Test-Path 'C:\Python312\Scripts\agentson.exe') {
-    Remove-Item 'C:\Python312\Scripts\agentson.exe' -Force -ErrorAction SilentlyContinue
-}
-if (Test-Path 'C:\Python312\Scripts\agentson.exe.deleteme') {
-    Remove-Item 'C:\Python312\Scripts\agentson.exe.deleteme' -Force -ErrorAction SilentlyContinue
-}
+$python = Get-Command python -ErrorAction SilentlyContinue
+if (-not $python) { $python = Get-Command py -ErrorAction SilentlyContinue }
+if (-not $python) { throw "Python was not found. Install Python 3.10+ and ensure it is on PATH." }
 
-# Install the package
-python -m pip install -e . --no-deps
+& $python.Source -m pip install -e .
+if ($LASTEXITCODE -ne 0) { throw "AgentSON installation failed." }
 
-# agentson_mcp — browser-driven capture (optional, see ADR-022 / ADR-023).
-# Required only if you intend to run `agentson browser grab|tabs|list-tools`.
-# Pinned to mcp-use 1.7.0 per ADR-022.
-python -m pip install mcp-use==1.7.0
-
-# Create a simple CLI access script
-$cliScriptPath = 'C:\Users\LLM-Test\Documents\AgentSON\agentson_cli.py'
-if (Test-Path $cliScriptPath -PathType Leaf) {
-    Write-Host "AgentSON installation complete!" -ForegroundColor Green
-    Write-Host "You can now run: python agentson_cli.py [command]" -ForegroundColor Yellow
-} else {
-    Write-Host "Installation may have issues" -ForegroundColor Red
-}
+Write-Host "AgentSON installation completed." -ForegroundColor Green
+Write-Host "Run: agentson --help" -ForegroundColor Cyan

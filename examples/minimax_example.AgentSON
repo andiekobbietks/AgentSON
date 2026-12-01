@@ -14,7 +14,7 @@
   "started_at": "2026-07-05T02:00:00Z",
   "ended_at": "2026-07-05T02:30:00Z",
   "context": {
-    "working_directory": "C:\\Users\\LLM-Test\\Documents\\webproject",
+    "working_directory": "/workspace/example",
     "platform": "win32",
     "shell": "powershell"
   },
@@ -63,7 +63,7 @@
     {
       "type": "side-effect",
       "action": "file_edit",
-      "path": "C:\\Users\\LLM-Test\\Documents\\webproject\\styles.css",
+      "path": "/workspace/example\\styles.css",
       "diff": "+3 lines, -1 line"
     }
   ],

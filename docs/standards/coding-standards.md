@@ -1,18 +1,18 @@
 # Coding Standards
 
-Non-negotiable rules for how I write code.
+Engineering rules for contributors.
 
 ---
 
 ## No PII in Repo
 
-**Never commit personal file paths, names, or identifiers.**
+**Never commit personal file paths, names, host identifiers or private project locations.**
 
-`C:\Users\LLM-Test\Documents\...` is PII. It reveals a username, a directory structure, potentially a real name. Replace with `~/...` equivalents.
+Use neutral examples such as `~/workspace/example` or `/home/example-user/project`. Do not include an actual username, home-directory layout, host name or private project path.
 
-**Rule:** Before any commit, grep for `C:\Users\` and replace with `~/`. Before any push, rewrite history if PII leaked.
+**Rule:** Scan staged changes and generated fixtures for personal paths, identifiers and secrets before committing. If sensitive data has already been published, revoke exposed credentials, assess the scope and follow the repository's security-incident process. History rewriting may be necessary, but coordinate it because it invalidates existing clones and references.
 
-**Why:** A public repo with PII is a security risk and a privacy violation. Even if the data seems harmless, it builds a profile.
+**Why:** Public repositories are copied, indexed and retained by third parties. Minimise identifying and security-sensitive information before publication.
 
 ---
 
@@ -32,7 +32,7 @@ Not even "anonymous usage statistics." Not even "error reporting." If the user d
 
 **Never depend on one company's API or format.**
 
-If OpenAI shuts down tomorrow, AgentSON still works. If GitHub goes down, the CLI still works. If Supabase disappears, the local files still work.
+If an external provider becomes unavailable, the core format and local files should remain usable.
 
 **Rule:** Every external service is optional. Every core feature works offline.
 
@@ -40,15 +40,15 @@ If OpenAI shuts down tomorrow, AgentSON still works. If GitHub goes down, the CL
 
 ---
 
-## Single File Output
+## Portable Records
 
-**One .agentson file = one complete session.**
+**A record should be independently understandable and exchangeable.**
 
-No sidecar files, no database entries, no config dependencies. One file has everything: schema, entries, metadata, context.
+Use the documented schema and stream conventions. Avoid hidden dependencies on a particular database, service or runtime.
 
-**Rule:** If you need a second file to understand the first file, the format is broken.
+**Rule:** Preserve the information needed to interpret a record, including provenance and relevant metadata. Document when a conversion requires sidecar data or loses information.
 
-**Why:** A single file can be emailed, shared, archived, version-controlled. Multiple files create sync problems.
+**Why:** Portability depends on explicit structure and semantics, not a particular storage layout.
 
 ---
 
@@ -72,7 +72,7 @@ Every dependency is a liability. It can be abandoned, hacked, or become incompat
 2. **Check if it's pre-existing.** `git stash` (or check `master` directly) and rerun. Matters for how it gets reported and whether it's something to just fix quietly or flag as a regression.
 3. **Decide scope before touching code.** Is this a mechanical one-line fix, or does it reveal a design question (a missing spec field, a missing core command, a litmus-test violation)? Fix the former. Flag the latter and stop — don't unilaterally decide a spec change or scope call belongs to you.
 4. **Fix it, then re-run the exact reproduction that found it.** "The code looks right now" is not verification. The same failing case from step 1 must now pass.
-5. **Write or extend a real test**, using real data where available. If only synthetic data is available, say so explicitly rather than implying it's been verified against something real.
+5. **Write or extend a test** that exercises the relevant behaviour. Prefer synthetic fixtures. Use real data only for authorised private validation, and never commit it to the public repository.
 6. **Run pyrefly** on every file touched.
 7. **State exactly what was tested vs. assumed.** No "should work now."
 8. **CHANGELOG entry** naming the root cause, not just "fixed bug."
@@ -80,19 +80,19 @@ Every dependency is a liability. It can be abandoned, hacked, or become incompat
 
 **Rule:** If you can't point to the command that reproduced the bug and the command that proved the fix, you haven't finished — you've guessed.
 
-**Why:** A bug "fixed" without reproduction is a bug hidden, not solved. This is the same discipline as "Test Against Real Data," applied to the moment a problem is found rather than only to the moment new code is written.
+**Why:** A bug "fixed" without reproduction is a bug hidden, not solved. Use a reproducible synthetic test case and preserve privacy when investigating real-world reports.
 
 ---
 
-## Test Against Real Data
+## Safe Test Fixtures
 
-**Synthetic test data lies. Real data tells the truth.**
+**Public tests and examples must use synthetic data.**
 
-Test fixtures should come from real sessions, not hand-crafted examples. Real data has edge cases, missing fields, weird encodings. Synthetic data is always clean.
+Real-world inputs can be used for private development where authorised, but must not be committed or copied into public issues, pull requests, logs or documentation. Sanitisation must account for indirect identifiers and confidential content, not just usernames and obvious secrets.
 
-**Rule:** Every reader must have at least one test fixture from a real export.
+**Rule:** Each reader should have synthetic fixtures covering representative valid inputs, malformed inputs, missing fields and known source-specific edge cases. Keep any real-world validation data private and access-controlled.
 
-**Why:** If it works on clean data but breaks on real data, it doesn't work.
+**Why:** Reproducibility matters, but it does not justify publishing personal or confidential session data.
 
 ---
 

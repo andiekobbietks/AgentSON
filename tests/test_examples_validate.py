@@ -1,18 +1,7 @@
-"""Validate every committed example against the schema, and hold the line.
+"""Validate every curated public example against the canonical schema.
 
-WHY: ADR-014 found that a reader emitted a type the schema did not have,
-and the reason it went unnoticed is worth repeating: 'neither reader's own
-test suite catches this, since neither runs its output through jsonschema
-against the real spec'.
-
-The same was true of the committed examples. Nothing validated them, so 17
-of 68 did not validate, and nobody knew which 17 or why. ADR-022 decided
-the three causes - a side-effect that could not exist without a fabricated
-path, a mode that named the file format instead of the stream shape, and a
-'context' entry that was not a primitive.
-
-The debt is now paid, and these tests hold the line: every example
-validates, and a new one that does not is a regression.
+Only intentionally curated, synthetic fixtures belong in examples/. Raw
+session exports and production traces must never be committed there.
 """
 import json
 from pathlib import Path
@@ -36,9 +25,7 @@ def example_entries(path):
     'entries' array. A one-entry file is still an entry.
 
     A file that is NOT an AgentSON document returns None and is skipped.
-    examples/chatgpt_all_sessions.json is a raw ChatGPT export - it is the
-    IMPORTER's input, not a format example, and it is not required to
-    validate against the format it is an input to.
+    Raw source exports are not stored in the public examples directory.
     """
     text = path.read_text(encoding="utf-8", errors="replace")
     lines = [l for l in text.splitlines() if l.strip()]
@@ -101,7 +88,7 @@ class TestCommittedExamplesValidate:
         for path in EXAMPLES.iterdir():
             if path.is_file() and example_entries(path) is not None:
                 checked += 1
-        assert checked >= 60, f"only {checked} examples are entry-shaped"
+        assert checked >= 4, f"only {checked} curated examples are entry-shaped"
 
     def test_the_primitives_are_the_twelve(self):
         """ADR-016: context was demoted, so the entry types are exactly 12."""

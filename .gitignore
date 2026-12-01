@@ -23,15 +23,22 @@ build/
 .DS_Store
 Thumbs.db
 
-# Data
+# Generated data and execution traces
 *.csv
 *.db
 *.AgentSON
 *.agentson
 
-# But keep curated examples
-!examples/*.AgentSON
-!examples/*.agentson
+# Examples are deny-by-default. Only reviewed synthetic fixtures are allowed.
+examples/*
+!examples/
+!examples/antigravity_example.AgentSON
+!examples/minimax_example.AgentSON
+!examples/opencode_example.AgentSON
+!examples/mcp_demo.agentson
+
+exports/
+raw-exports/
 
 # Secrets
 .env
@@ -41,7 +48,6 @@ Thumbs.db
 training/
 
 # Exports
-exports/
 *.xlsx
 
 # Local virtual environments

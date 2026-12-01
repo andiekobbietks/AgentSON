@@ -14,7 +14,7 @@
   "started_at": "2026-07-05T03:00:00Z",
   "ended_at": "2026-07-05T03:45:00Z",
   "context": {
-    "working_directory": "C:\\Users\\LLM-Test\\Documents\\dataproject",
+    "working_directory": "/workspace/example",
     "platform": "win32",
     "shell": "powershell"
   },
@@ -63,13 +63,13 @@
     {
       "type": "side-effect",
       "action": "file_write",
-      "path": "C:\\Users\\LLM-Test\\Documents\\dataproject\\visualize_sales.py",
+      "path": "/workspace/example\\visualize_sales.py",
       "diff": "+8 lines"
     },
     {
       "type": "side-effect",
       "action": "file_write",
-      "path": "C:\\Users\\LLM-Test\\Documents\\dataproject\\sales_chart.png",
+      "path": "/workspace/example\\sales_chart.png",
       "diff": "Binary file created"
     }
   ],

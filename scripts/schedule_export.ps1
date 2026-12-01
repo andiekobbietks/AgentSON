@@ -1,21 +1,20 @@
-# Schedule auto-export of OpenCode sessions
-# Run this script to set up a scheduled task
+# Schedule a local OpenCode export. Review the output directory before enabling.
+$ErrorActionPreference = "Stop"
 
 $taskName = "AgentSON Auto-Export"
-$scriptPath = "C:\Users\LLM-Test\Documents\AgentSON\scripts\auto_export.py"
-$pythonPath = "C:\Python312\python.exe"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$scriptPath = Join-Path $repoRoot "scripts/auto_export.py"
+$python = Get-Command python -ErrorAction SilentlyContinue
+if (-not $python) { $python = Get-Command py -ErrorAction SilentlyContinue }
+if (-not $python) { throw "Python was not found on PATH." }
+if (-not (Test-Path $scriptPath -PathType Leaf)) { throw "Export script not found: $scriptPath" }
 
-# Create the action
-$action = New-ScheduledTaskAction -Execute $pythonPath -Argument "$scriptPath --output C:\Users\LLM-Test\Documents\AgentSON\examples"
-
-# Create trigger (every hour)
+$outputDirectory = Join-Path $env:USERPROFILE "AgentSON-Exports"
+New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
+$arguments = "`"$scriptPath`" --output `"$outputDirectory`""
+$action = New-ScheduledTaskAction -Execute $python.Source -Argument $arguments
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 1)
-
-# Create settings
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 
-# Register the task
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Description "Auto-export OpenCode sessions to .agentson format"
-
-Write-Host "Scheduled task '$taskName' created successfully!"
-Write-Host "The task will run every hour to export new sessions."
+Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Description "Export local OpenCode sessions to a user-selected directory"
+Write-Host "Scheduled task '$taskName' created. Exports will be written to: $outputDirectory"

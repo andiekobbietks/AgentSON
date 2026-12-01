@@ -1,5 +1,6 @@
 const WebSocket = require('ws');
 const fs = require('fs');
+const path = require('path');
 
 async function main() {
     const resp = await fetch('http://localhost:9222/json');
@@ -27,8 +28,10 @@ async function main() {
     }
     
     // Save all exports
-    const outputPath = 'C:\\Users\\LLM-Test\\Documents\\agentsong\\examples\\chatgpt_all_sessions.json';
-    fs.writeFileSync(outputPath, JSON.stringify(allExports, null, 2));
+    const outputDirectory = process.env.AGENTSON_OUTPUT_DIR || path.join(process.cwd(), 'exports');
+    fs.mkdirSync(outputDirectory, { recursive: true });
+    const outputPath = path.join(outputDirectory, 'chatgpt_all_sessions.json');
+    fs.writeFileSync(outputPath, JSON.stringify(allExports, null, 2), { mode: 0o600 });
     console.log('\n=== Summary ===');
     console.log('Total sessions exported:', allExports.length);
     console.log('Saved to:', outputPath);
