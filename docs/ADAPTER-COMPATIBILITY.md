@@ -5,7 +5,7 @@
 
 | Runtime / protocol | Candidate interface | Interface class | Capture approach | Important limits | AgentSON status |
 |---|---|---|---|---|---|
-| OpenCode v2 | HTTP API: `/api/info`, `/api/session`, `/api/session/{id}/message` | Public documented API | Snapshot pull with cursor pagination across persisted message pages | `/api/event` is volatile; slow consumers overflow and events during disconnection are missed | Existing SQLite reader; v2 HTTP snapshot reader in this branch; separate v2 archive-capsule consumer |
+| OpenCode v2 session routes | HTTP API: `/api/info`, `/api/session`, `/api/session/{id}/message` | Public documented experimental API | Snapshot pull with cursor pagination across persisted message pages | Session routes may change without compatibility guarantees; `/api/event` is volatile; slow consumers overflow and events during disconnection are missed | Existing SQLite reader; v2 HTTP snapshot reader in this branch; separate v2 archive-capsule consumer |
 | OpenCode v2 experimental session log | `GET /api/experimental/session/{id}/log` | Public documented experimental API | Sequence-based per-session event log; `log.synced` marks the captured watermark | Experimental and may change without compatibility guarantees; separate parser/checkpoint tests required | Planned; not consumed by the snapshot reader |
 | OpenCode | Plugin hooks | Public lifecycle hook | Observe tool lifecycle at plugin boundary | Hook coverage and version compatibility must be tested; not a durable event store | Planned |
 | Claude Code | Hooks: PreToolUse, PostToolUse, failure and session events | Public lifecycle hook | Hook event ingestion | Permission denials and pre-execution failures need separate event coverage; hook delivery is not a durable ledger | Research complete; adapter planned |
@@ -51,7 +51,7 @@
 
 ## OpenCode API snapshot reader
 
-The new `readers.opencode_api.OpenCodeAPIReader` is separate from the existing SQLite reader:
+The experimental `readers.opencode_api.OpenCodeAPIReader` is separate from the existing SQLite reader:
 
 ```python
 from readers.opencode_api import OpenCodeAPIReader
