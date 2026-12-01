@@ -169,6 +169,7 @@ class OpenCodeAPIReader:
         messages = self._read_all_messages(session_id)
         entries: List[Dict[str, Any]] = []
         source_id_map: Dict[str, Dict[str, str]] = {}
+        source_message_metadata: Dict[str, Dict[str, Any]] = {}
         unmapped_types: Dict[str, int] = {}
         content_count = 0
         model: Dict[str, Any] = session.get("model") or {}
@@ -200,6 +201,37 @@ class OpenCodeAPIReader:
                     "provenance": self._provenance("user", message_time),
                     "_transparency": {"ai_generated": False, "detectable": False},
                 }, message_id)
+                files = message.get("files", [])
+                agents = message.get("agents", [])
+                skills = message.get("skills", [])
+                if message_id and (files or agents or skills):
+                    descriptors = []
+                    for file_item in files if isinstance(files, list) else []:
+                        if not isinstance(file_item, dict):
+                            continue
+                        descriptor = {
+                            "mime": str(file_item.get("mime", "unknown")),
+                            "content_retained": False,
+                        }
+                        for key in ("name", "description"):
+                            if file_item.get(key) is not None:
+                                descriptor[key] = str(file_item[key])
+                        source = file_item.get("source")
+                        if isinstance(source, dict) and source.get("type"):
+                            descriptor["source_type"] = str(source["type"])
+                        descriptors.append(descriptor)
+                    source_message_metadata[str(message_id)] = {
+                        "file_descriptors": descriptors,
+                        "attachment_content_retained": False,
+                        "agents": [
+                            str(item.get("name")) for item in agents
+                            if isinstance(item, dict) and item.get("name")
+                        ] if isinstance(agents, list) else [],
+                        "skills": [
+                            str(item.get("name")) for item in skills
+                            if isinstance(item, dict) and item.get("name")
+                        ] if isinstance(skills, list) else [],
+                    }
                 content_count += 1
                 continue
 
@@ -407,6 +439,7 @@ class OpenCodeAPIReader:
                     "response_sha256": dict(self.response_digests),
                 },
                 "source_id_map": source_id_map,
+                "source_message_metadata": source_message_metadata,
                 "unmapped_message_types": unmapped_types,
             },
             "digest": {
