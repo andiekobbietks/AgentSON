@@ -185,3 +185,46 @@ def test_cli_launch_imports_and_verifies_opencode_archive(tmp_path, monkeypatch,
     assert calls["import"][1]["context_packet"]
     assert calls["verify"][0]["session_id"] == "ses_live_test"
     assert "archive imported and verified" in capsys.readouterr().out
+
+
+
+def test_cli_launch_deletes_session_when_readback_verification_fails(tmp_path, monkeypatch, capsys):
+    import sys
+    from cli.main import main
+    import consumers.opencode as opencode_consumer
+
+    source = tmp_path / "failed-readback.agentson"
+    source.write_text(json.dumps({
+        "id": "failed-readback",
+        "tool": {"name": "other", "session_id": "native-failed"},
+        "entries": [{"type": "user-query", "text": "Continue safely."}],
+    }), encoding="utf-8")
+    output = tmp_path / "failed-readback.md"
+    deleted = []
+
+    monkeypatch.setattr(
+        opencode_consumer, "import_archive",
+        lambda path, **kwargs: {"session_id": "ses_orphaned", "archive_sha256": "digest"},
+    )
+    monkeypatch.setattr(
+        opencode_consumer, "verify_import",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("read-back mismatch")),
+    )
+    monkeypatch.setattr(
+        opencode_consumer, "delete_session",
+        lambda session_id, **kwargs: deleted.append(session_id),
+    )
+    monkeypatch.setattr(sys, "argv", [
+        "agentson", "resume", str(source), "--target", "opencode",
+        "--output", str(output), "--launch",
+    ])
+
+    try:
+        main()
+    except SystemExit as exc:
+        assert exc.code == 1
+    else:
+        raise AssertionError("Expected failed verification to exit with code 1")
+
+    assert deleted == ["ses_orphaned"]
+    assert "read-back mismatch" in capsys.readouterr().err
