@@ -28,11 +28,11 @@ Private implementation details MUST NOT be the only basis for a supported integr
 
 Each adapter MUST report:
 
-- `source.platform`: stable platform identifier, e.g. `opencode`
-- `source.interface`: exact interface, e.g. `http-api`, `plugin-hook`, `mcp`
-- `source.interface_version`: documented version, OpenAPI version, or `unknown`
-- `provenance.adapter_name` and `provenance.adapter_version`
-- source session and message/part identifiers where exposed
+- `metadata.capture.source_platform`: stable platform identifier, e.g. `opencode`
+- `metadata.capture.source_interface`: exact interface, e.g. `http-api`, `plugin-hook`, `mcp`
+- `metadata.capture.source_interface_version`: documented version, OpenAPI version, or `unknown`
+- `metadata.capture.adapter_name` and `metadata.capture.adapter_version`
+- source session and message/part identifiers where exposed, retained in metadata when the entry schema has no dedicated field
 
 Do not invent an interface version when the runtime does not expose one.
 
