@@ -1,54 +1,61 @@
-name: Regenerate ADR index
+name: Validate ADR navigation index
 
 on:
   push:
     branches: [master]
     paths:
       - "docs/standards/adrs/**"
+      - "docs/standards/adr-index.html"
+      - "spec/ADR-*.md"
+      - ".github/workflows/adr-viewer.yml"
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-adr-index:
+  validate-adr-index:
+    name: Validate checked-in ADR navigation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install adr-viewer
-        run: pip install adr-viewer
-
-      - name: Generate ADR index
+      - name: Validate ADR links and static page contract
         run: |
-          adr-viewer \
-            --adr-path docs/standards/adrs/ \
-            --output docs/standards/adr-index.html \
-            --title "AgentSON — Architecture Decision Records"
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
 
-      - name: Apply amber-phosphor theme (ADR-004 tokens)
-        run: python3 .github/workflows/apply_adr_theme.py
+          index = Path("docs/standards/adr-index.html").read_text(encoding="utf-8")
+          parser = HTMLParser(convert_charrefs=True)
+          parser.feed(index)
+          parser.close()
 
-      - name: Check for changes
-        id: check
-        run: |
-          git add docs/standards/adr-index.html
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
+          assert index.lstrip().lower().startswith("<!doctype html>")
+          assert "--accent: #ffb000" in index
+          assert "Markdown files are authoritative" in index
 
-      - name: Open PR with regenerated index
-        if: steps.check.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v6
-        with:
-          commit-message: "docs(adr): regenerate ADR index [automated]"
-          title: "docs(adr): regenerate ADR index"
-          body: "Automated regeneration of docs/standards/adr-index.html triggered by a change under docs/standards/adrs/."
-          branch: automated/adr-index-update
-          delete-branch: true
+          adr_files = sorted(Path("docs/standards/adrs").glob("adr-*.md"))
+          assert adr_files, "No operating ADR Markdown files found"
+          missing = [path.name for path in adr_files if path.name not in index]
+          assert not missing, f"ADR navigation is missing links: {missing}"
+
+          specification_adrs = [
+              "ADR-015-canonical-schema.md",
+              "ADR-016-ontology-enum-reconciliation.md",
+              "ADR-017-core-vs-streaming.md",
+              "ADR-023-production-readiness-and-knowledge-catalog-architecture.md",
+              "ADR-024-canonical-session-archive-and-interoperability.md",
+              "ADR-025-cross-harness-context-continuation.md",
+          ]
+          missing_spec = [name for name in specification_adrs if name not in index]
+          assert not missing_spec, f"Specification ADR navigation is missing links: {missing_spec}"
+
+          assert "bootstrap.min.css" not in index
+          print(f"Validated {len(adr_files)} operating ADR links and {len(specification_adrs)} specification ADR links.")
+          PY
