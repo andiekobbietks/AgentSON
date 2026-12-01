@@ -101,13 +101,14 @@ Every adapter MUST test:
 
 ## 9. OpenCode initial profile
 
-The first public-API adapter uses the OpenCode HTTP API:
+The first public-API adapter targets the current OpenCode v2 HTTP API:
 
-- `GET /session` to list sessions;
-- `GET /session/{sessionID}/message` to retrieve persisted messages and parts;
-- `GET /event` is a live event stream and is not treated as a durable log.
+- `GET /api/info` to identify the server version;
+- `GET /api/session` and `GET /api/session/{sessionID}` for session metadata;
+- `GET /api/session/{sessionID}/message` for projected messages, following the documented cursor pagination;
+- `GET /api/event` is a volatile live event stream and is not treated as a durable log.
 
-The first implementation is snapshot-based. It does not claim complete live capture, resume support, or enforcement capability. Existing `readers/opencode.py` remains the separate SQLite reader; this adapter is not a replacement for it.
+The implementation uses Basic authentication with username `opencode` and the `OPENCODE_PASSWORD` environment variable when configured. The first implementation is snapshot-based. It does not claim complete live-event capture, resume support, or enforcement capability. Existing `readers/opencode.py` remains the separate SQLite reader; `consumers/opencode.py` remains the receiving-harness archive-capsule adapter.
 
 ## 10. References
 
