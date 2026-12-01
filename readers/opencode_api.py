@@ -1,13 +1,14 @@
 """Snapshot reader for OpenCode's documented HTTP API.
 
-This reader is deliberately separate from readers.opencode, which reads the
-local SQLite database. It uses only the public HTTP endpoints and makes no
-claim that a snapshot is a complete live event history.
+Separate from readers.opencode (the local SQLite reader). This module reads
+persisted session/message state through the public HTTP API; it does not claim
+complete live-event capture or replay of a disconnected event stream.
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import urllib.error
@@ -24,19 +25,30 @@ class OpenCodeAPIError(RuntimeError):
 class OpenCodeAPIReader:
     """Read OpenCode sessions through its documented HTTP API."""
 
+    SCHEMA_VERSION = "1.2"
+    ADAPTER_VERSION = "0.1.0"
+
     def __init__(
         self,
         base_url: str = "http://127.0.0.1:4096",
         password: Optional[str] = None,
         username: str = "opencode",
         timeout: float = 10.0,
+        max_response_bytes: int = 10 * 1024 * 1024,
     ) -> None:
+        parsed = urllib.parse.urlsplit(base_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("base_url must be an absolute HTTP(S) URL")
+        if max_response_bytes < 1:
+            raise ValueError("max_response_bytes must be positive")
         self.base_url = base_url.rstrip("/")
         self.password = password if password is not None else os.getenv(
             "OPENCODE_SERVER_PASSWORD"
         )
         self.username = username
         self.timeout = timeout
+        self.max_response_bytes = max_response_bytes
+        self.response_digests: Dict[str, str] = {}
 
     def _request_json(self, path: str) -> Any:
         url = self.base_url + path
@@ -50,7 +62,7 @@ class OpenCodeAPIReader:
         request = urllib.request.Request(url, headers=headers, method="GET")
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                payload = response.read()
+                payload = response.read(self.max_response_bytes + 1)
         except urllib.error.HTTPError as exc:
             raise OpenCodeAPIError(
                 "OpenCode API returned HTTP %s for %s" % (exc.code, path)
@@ -60,6 +72,11 @@ class OpenCodeAPIReader:
                 "Could not reach OpenCode API at %s: %s" % (url, exc)
             ) from exc
 
+        if len(payload) > self.max_response_bytes:
+            raise OpenCodeAPIError(
+                "OpenCode API response exceeded the configured size limit"
+            )
+        self.response_digests[path] = hashlib.sha256(payload).hexdigest()
         try:
             return json.loads(payload.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -86,13 +103,13 @@ class OpenCodeAPIReader:
             self._request_json("/session"), ("data", "sessions")
         )
         sessions.sort(
-            key=lambda item: self._time_value(item.get("time"), "updated"),
+            key=lambda item: self._time_value(item.get("time"), "updated") or 0,
             reverse=True,
         )
         return sessions[:limit]
 
     def read_session(self, session_id: str) -> Dict[str, Any]:
-        """Read one persisted session snapshot via GET /session/{id}/message."""
+        """Read a persisted session snapshot via GET /session/{id}/message."""
         if not session_id or "/" in session_id or "\\" in session_id:
             raise ValueError("session_id must be a non-empty opaque identifier")
 
@@ -105,16 +122,34 @@ class OpenCodeAPIReader:
         if session is None:
             raise ValueError("Session %s not found" % session_id)
 
-        message_payload = self._request_json(
-            "/session/%s/message" % encoded_id
-        )
-        messages = self._unwrap_list(
-            message_payload, ("data", "messages")
-        )
+        message_path = "/session/%s/message" % encoded_id
+        message_payload = self._request_json(message_path)
+        messages = self._unwrap_list(message_payload, ("data", "messages"))
         entries: List[Dict[str, Any]] = []
+        source_id_map: Dict[str, Dict[str, str]] = {}
         source_message_count = 0
         source_part_count = 0
 
+        created = self._time_value(session.get("time"), "created")
+        updated = self._time_value(session.get("time"), "updated")
+        roster = [
+            {"id": "user", "name": "user", "capabilities": ["input"]},
+            {"id": "opencode", "name": "OpenCode", "capabilities": ["tool-use"]},
+        ]
+        entries.append({
+            "type": "stream-meta",
+            "stream_id": session_id,
+            "mode": "single",
+            "agents": roster,
+            **({"timestamp": created} if created is not None else {}),
+            "provenance": {
+                "confidence": "confirmed",
+                "source": "system",
+                **({"timestamp_ms": created} if created is not None else {}),
+            },
+        })
+
+        model: Dict[str, Any] = {}
         for message in messages:
             info = message.get("info") if isinstance(message.get("info"), dict) else message
             role = info.get("role", "unknown")
@@ -125,79 +160,127 @@ class OpenCodeAPIReader:
                 continue
             source_message_count += 1
             source_part_count += len(parts)
+            candidate = info.get("model")
+            if not model and isinstance(candidate, dict):
+                model = candidate
 
             for part in parts:
                 if not isinstance(part, dict):
                     continue
                 part_type = part.get("type")
-                entry: Optional[Dict[str, Any]] = None
+                agent_id = "user" if role == "user" else "opencode"
+                provenance_source = "user" if role == "user" else "export"
+                timestamp = self._part_timestamp(part, message_time)
+                common: Dict[str, Any] = {
+                    "agent": agent_id,
+                    "provenance": {
+                        "confidence": "confirmed",
+                        "source": provenance_source,
+                        **({"timestamp_ms": timestamp} if timestamp is not None else {}),
+                    },
+                }
+                if timestamp is not None:
+                    common["timestamp"] = timestamp
+
+                mapped: List[Dict[str, Any]] = []
                 if role == "user" and part_type == "text":
-                    entry = {
+                    mapped.append({
                         "type": "user-query",
                         "text": str(part.get("text", "")),
-                    }
+                        **common,
+                        "_transparency": {
+                            "ai_generated": False,
+                            "detectable": False,
+                        },
+                    })
                 elif role == "assistant" and part_type == "text":
-                    entry = {
+                    mapped.append({
                         "type": "answer",
                         "text": str(part.get("text", "")),
-                    }
+                        **common,
+                        "_transparency": {
+                            "ai_generated": True,
+                            "marking_scheme": "agentson-v1.2",
+                            "detectable": True,
+                        },
+                    })
                 elif role == "assistant" and part_type == "reasoning":
-                    entry = {
+                    mapped.append({
                         "type": "thought",
                         "text": str(part.get("text", "")),
-                    }
+                        **common,
+                        "_transparency": {
+                            "ai_generated": True,
+                            "marking_scheme": "agentson-v1.2",
+                            "detectable": True,
+                        },
+                    })
                 elif role == "assistant" and part_type == "tool":
                     state = part.get("state") if isinstance(part.get("state"), dict) else {}
-                    status = self._map_tool_status(state.get("status"))
-                    entry = {
+                    call_id = part.get("callID") or part.get("id")
+                    correlation = {"correlation_id": str(call_id)} if call_id else {}
+                    tool_entry: Dict[str, Any] = {
                         "type": "action",
                         "tool": str(part.get("tool") or "unknown"),
-                        "code": json.dumps(state.get("input", {}), sort_keys=True),
+                        "args": state.get("input", {}) if isinstance(state.get("input", {}), dict) else {},
+                        **common,
+                        **correlation,
                     }
-                    if "output" in state:
-                        entry["output"] = str(state.get("output") or "")
-                    if status:
-                        entry["status"] = status
-                    call_id = part.get("callID") or part.get("id")
                     if call_id:
-                        entry["correlation_id"] = str(call_id)
+                        tool_entry["tool_call_id"] = str(call_id)
+                    status = self._map_tool_status(state.get("status"))
+                    if status:
+                        tool_entry["status"] = status
+                    mapped.append(tool_entry)
 
-                if entry is None:
-                    continue
-                timestamp = self._part_timestamp(part, message_time)
-                if timestamp is not None:
-                    entry["timestamp"] = timestamp
-                entry["provenance"] = {
-                    "confidence": "confirmed",
-                    "source": "export",
-                }
-                # Retain upstream IDs as source metadata, not as AgentSON IDs.
-                source_ids = {}
-                if message_id:
-                    source_ids["message_id"] = str(message_id)
-                if part.get("id"):
-                    source_ids["part_id"] = str(part["id"])
-                if source_ids:
-                    entry["source_ids"] = source_ids
-                entries.append(entry)
+                    if "output" in state:
+                        end_time = self._tool_end_timestamp(part)
+                        observation: Dict[str, Any] = {
+                            "type": "observation",
+                            "agent": "opencode",
+                            "source": "tool",
+                            "text": str(state.get("output") or ""),
+                            "provenance": {
+                                "confidence": "confirmed",
+                                "source": "export",
+                                **({"timestamp_ms": end_time} if end_time is not None else {}),
+                            },
+                            **correlation,
+                        }
+                        if end_time is not None:
+                            observation["timestamp"] = end_time
+                        mapped.append(observation)
 
-        model = {}
-        for message in messages:
-            info = message.get("info") if isinstance(message.get("info"), dict) else {}
-            candidate = info.get("model")
-            if isinstance(candidate, dict):
-                model = candidate
-                break
+                for entry in mapped:
+                    entries.append(entry)
+                    source_ids: Dict[str, str] = {}
+                    if message_id:
+                        source_ids["message_id"] = str(message_id)
+                    if part.get("id"):
+                        source_ids["part_id"] = str(part["id"])
+                    if source_ids:
+                        source_id_map[str(len(entries) - 1)] = source_ids
 
-        created = self._time_value(session.get("time"), "created")
-        updated = self._time_value(session.get("time"), "updated")
         heartbeat = max(
-            (entry["timestamp"] for entry in entries if isinstance(entry.get("timestamp"), int)),
+            (
+                entry["timestamp"]
+                for entry in entries
+                if isinstance(entry.get("timestamp"), int)
+                and not isinstance(entry.get("timestamp"), bool)
+            ),
             default=updated,
         )
+        by_type: Dict[str, int] = {}
+        by_confidence: Dict[str, int] = {}
+        for entry in entries:
+            entry_type = entry.get("type", "unknown")
+            by_type[entry_type] = by_type.get(entry_type, 0) + 1
+            confidence = (entry.get("provenance") or {}).get("confidence", "unknown")
+            by_confidence[confidence] = by_confidence.get(confidence, 0) + 1
 
         result: Dict[str, Any] = {
-            "$schema": "https://agentson.dev/schema/v1.json",
+            "$schema": "https://agentson.dev/schema/v1.2.json",
+            "version": self.SCHEMA_VERSION,
             "id": session_id,
             "tool": {
                 "name": "opencode",
@@ -211,14 +294,22 @@ class OpenCodeAPIReader:
             "metadata": {
                 "capture": {
                     "source_interface": "http-api",
-                    "source_endpoint": "/session/{sessionID}/message",
+                    "source_endpoint": message_path,
                     "capture_mode": "snapshot",
                     "completeness": "snapshot_only",
                     "adapter": "agentson.readers.opencode_api",
-                    "adapter_version": "0.1.0",
+                    "adapter_version": self.ADAPTER_VERSION,
+                    "response_sha256": dict(self.response_digests),
                 },
+                "source_id_map": source_id_map,
                 "source_message_count": source_message_count,
                 "source_part_count": source_part_count,
+            },
+            "digest": {
+                "total_entries": len(entries),
+                "by_type": by_type,
+                "by_confidence": by_confidence,
+                "has_gaps": False,
             },
         }
         if created is not None:
@@ -230,6 +321,9 @@ class OpenCodeAPIReader:
         directory = session.get("directory")
         if directory:
             result["context"] = {"working_directory": directory}
+        title = session.get("title")
+        if title:
+            result["task"] = title
         return result
 
     @staticmethod
@@ -267,6 +361,13 @@ class OpenCodeAPIReader:
             if isinstance(candidate, int) and not isinstance(candidate, bool):
                 return candidate
         return None
+
+    @staticmethod
+    def _tool_end_timestamp(part: Dict[str, Any]) -> Optional[int]:
+        state = part.get("state") if isinstance(part.get("state"), dict) else {}
+        state_time = state.get("time") if isinstance(state.get("time"), dict) else {}
+        value = state_time.get("end")
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @staticmethod
     def _millis_to_iso(value: int) -> str:
