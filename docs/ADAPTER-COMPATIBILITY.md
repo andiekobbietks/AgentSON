@@ -5,7 +5,7 @@
 
 | Runtime / protocol | Candidate interface | Interface class | Capture approach | Important limits | AgentSON status |
 |---|---|---|---|---|---|
-| OpenCode | HTTP API: sessions and messages | Public documented API | Snapshot pull; reconcile session/message state | Live event stream can disconnect; no complete-history guarantee from SSE | Existing SQLite reader; HTTP adapter in this branch |
+| OpenCode v2 | HTTP API: `/api/info`, `/api/session`, `/api/session/{id}/message` | Public documented API | Snapshot pull with cursor pagination across persisted message pages | `/api/event` is volatile; slow consumers overflow and events during disconnection are missed | Existing SQLite reader; v2 HTTP snapshot reader in this branch; separate v2 archive-capsule consumer |
 | OpenCode | Plugin hooks | Public lifecycle hook | Observe tool lifecycle at plugin boundary | Hook coverage and version compatibility must be tested; not a durable event store | Planned |
 | Claude Code | Hooks: PreToolUse, PostToolUse, failure and session events | Public lifecycle hook | Hook event ingestion | Permission denials and pre-execution failures need separate event coverage; hook delivery is not a durable ledger | Research complete; adapter planned |
 | Claude Code | OpenTelemetry | Public telemetry interface | Correlate traces and operational spans | Telemetry is not a substitute for semantic tool lifecycle events; configuration-dependent | Planned |
@@ -36,7 +36,8 @@
 
 ## Upstream references
 
-- OpenCode server API: https://opencode.ai/docs/server/
+- OpenCode v2 API: https://opencode.ai/docs/api
+- OpenCode v2 server: https://opencode.ai/docs/server/
 - OpenCode plugins: https://opencode.ai/docs/plugins/
 - Claude Code hooks: https://docs.anthropic.com/en/docs/claude-code/hooks
 - Claude Code monitoring: https://docs.anthropic.com/en/docs/claude-code/monitoring-usage
@@ -56,7 +57,7 @@ from readers.opencode_api import OpenCodeAPIReader
 
 reader = OpenCodeAPIReader(
     base_url="http://127.0.0.1:4096",
-    # password can also be supplied through OPENCODE_SERVER_PASSWORD
+    # password can also be supplied through OPENCODE_PASSWORD
 )
 sessions = reader.list_sessions(limit=20)
 snapshot = reader.read_session(sessions[0]["id"])
