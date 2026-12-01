@@ -194,11 +194,26 @@ def to_v1_2_events(document: Any, source_tool: Optional[str] = None) -> List[Dic
         if not isinstance(source_entries[0], dict):
             raise ValueError("Existing JSONL stream metadata at position 0 must be an object")
         meta = dict(source_entries[0])
+        declared_agents = meta.get("agents")
+        stream_agent_id = (
+            next(
+                (
+                    item.get("id")
+                    for item in declared_agents
+                    if isinstance(item, dict)
+                    and isinstance(item.get("id"), str)
+                    and item.get("id")
+                ),
+                agent_id,
+            )
+            if isinstance(declared_agents, list)
+            else agent_id
+        )
         events = [meta]
         for position, item in enumerate(source_entries[1:], start=1):
             if not isinstance(item, dict):
                 raise ValueError(f"Existing JSONL event at position {position} must be an object")
-            events.append(_map_event(item, agent_id))
+            events.append(_map_event(item, stream_agent_id))
 
         meta.setdefault("schema_version", "1.2")
         meta.setdefault("stream_id", sid)
