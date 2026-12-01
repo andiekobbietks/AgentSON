@@ -151,7 +151,7 @@ The repository contains three separate OpenCode integration directions. They mus
 | Module | Direction | Interface | Capability boundary |
 |---|---|---|---|
 | `readers/opencode.py` | Source → AgentSON | Local SQLite store | Reads persisted local session data; storage coupling and version sensitivity remain relevant. |
-| `readers/opencode_api.py` | Source → AgentSON | Documented but experimental OpenCode v2 session HTTP routes | Reads session metadata and cursor-paginated persisted message projections. It does not consume the volatile `/api/event` stream or claim complete live-event capture. |
+| `readers/opencode_api.py` | Source → AgentSON | Documented but experimental OpenCode v2 session HTTP routes | Reads session metadata, cursor-paginated persisted message projections and the pending inbox as a separate source record. It does not consume the volatile `/api/event` stream or claim complete live-event capture. |
 | `consumers/opencode.py` | AgentSON → OpenCode | OpenCode v2 HTTP API | Imports a validated v1.2 archive as one queued synthetic archive capsule. It does not reconstruct native events or resume the source execution. |
 
 Because the OpenCode v2 session routes are marked experimental in the upstream API documentation, the snapshot reader records the exact OpenCode server version and must be treated as version-sensitive. It records the server version, interface version, response digests, source message/part identifiers, pagination coverage and deliberately omitted attachment bytes. It maps observed source messages into v1.2 entries and reports unmapped message types rather than silently dropping them. Its dedicated tests use mocked API responses; do not label those tests passed until CI or a local run confirms them.
