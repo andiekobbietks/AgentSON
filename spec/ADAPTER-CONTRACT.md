@@ -108,11 +108,12 @@ The first public-API adapter targets the current OpenCode v2 HTTP API:
 - `GET /api/session/{sessionID}/message` for projected messages, following the documented cursor pagination;
 - `GET /api/event` is a volatile live event stream and is not treated as a durable log.
 
-The implementation uses Basic authentication with username `opencode` and the `OPENCODE_PASSWORD` environment variable when configured. The first implementation is snapshot-based. It does not claim complete live-event capture, resume support, or enforcement capability. Existing `readers/opencode.py` remains the separate SQLite reader; `consumers/opencode.py` remains the receiving-harness archive-capsule adapter.
+The implementation uses Basic authentication with username `opencode` and the `OPENCODE_PASSWORD` environment variable when configured. It follows the message cursor until all persisted message pages have been read, and records source attachment descriptors without copying base64 file content. The first implementation is snapshot-based. It does not claim complete live-event capture, resume support, or enforcement capability. Existing `readers/opencode.py` remains the separate SQLite reader; `consumers/opencode.py` remains the receiving-harness archive-capsule adapter.
 
 ## 10. References
 
-- OpenCode API: https://opencode.ai/docs/server/
+- OpenCode v2 API: https://opencode.ai/docs/api
+- OpenCode v2 server: https://opencode.ai/docs/server/
 - OpenCode plugins: https://opencode.ai/docs/plugins/
 - W3C Trace Context: https://www.w3.org/TR/trace-context/
 - Model Context Protocol: https://modelcontextprotocol.io/specification/
