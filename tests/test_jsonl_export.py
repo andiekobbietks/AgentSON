@@ -356,21 +356,21 @@ def test_redactor_validation_failure_does_not_truncate_source(tmp_path):
     from tools.pii_redactor import PIIRedactor
 
     source = tmp_path / "invalid-stream.agentson"
-    source.write_text("\\n".join([
+    source.write_text("\n".join([
         json.dumps({
             "type": "stream-meta", "schema_version": "1.2",
             "stream_id": "invalid", "mode": "invalid",
             "agents": [{"id": "assistant", "name": "Assistant"}],
         }),
         json.dumps({"type": "user-query", "text": "hello"}),
-    ]) + "\\n", encoding="utf-8")
+    ]) + "\n", encoding="utf-8")
     original = source.read_bytes()
     try:
         PIIRedactor(use_model=False).redact_file(str(source))
-    except ValueError:
-        pass
+    except ValueError as exc:
+        assert "Invalid AgentSON v1.2 stream" in str(exc)
     else:
-        raise AssertionError("Expected invalid stream validation to fail")
+        raise AssertionError("Expected invalid stream schema validation to fail")
     assert source.read_bytes() == original
 
 
@@ -394,3 +394,20 @@ def test_atomic_stream_file_writer_preserves_existing_file_on_validation_error(t
     else:
         raise AssertionError("Expected schema validation to fail")
     assert destination.read_text(encoding="utf-8") == "keep this archive intact"
+
+
+
+def test_existing_jsonl_stream_uses_declared_agent_identity():
+    stream = [
+        {
+            "type": "stream-meta",
+            "schema_version": "1.2",
+            "stream_id": "declared-agent",
+            "mode": "single",
+            "agents": [{"id": "worker-7", "name": "Worker"}],
+        },
+        {"type": "answer", "text": "Completed."},
+    ]
+    events = to_v1_2_events({"id": "declared-agent", "entries": stream})
+    assert events[1]["agent"] == "worker-7"
+    validate_v1_2_events(events)
