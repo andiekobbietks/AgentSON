@@ -2,7 +2,7 @@
 
 Readers extract source sessions and map them into AgentSON. A reader is not automatically an importer, exporter, reconstruction engine or resume adapter.
 
-## Repository inventory (master snapshot, 05 November 2026)
+## Repository inventory (PR branch snapshot, 01 December 2026)
 
 The repository contains the following reader modules. This is a source-tree inventory, not a claim that every module is production-ready or that tests have passed in this documentation change.
 
