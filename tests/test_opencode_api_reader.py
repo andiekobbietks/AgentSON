@@ -201,6 +201,7 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["metadata"]["pending_inbox"][0]["file_descriptors"][0]["name"] == "queued.txt"
     assert result["metadata"]["pending_inbox"][1]["type"] == "synthetic"
     assert result["metadata"]["pending_inbox"][1]["description"] == "Historical context"
+    assert all("Queued follow-up" not in entry.get("text", "") for entry in result["entries"])
     attachment_meta = result["metadata"]["source_message_metadata"]["msg_1"]
     assert attachment_meta["file_descriptors"][0]["name"] == "notes.txt"
     assert attachment_meta["file_descriptors"][0]["content_retained"] is False
