@@ -47,6 +47,7 @@ dev = [
     "pyrefly>=0.1",
     "PyYAML>=6.0",
     "cryptography>=42.0",
+    "adr-viewer",
     "PyYAML>=6.0",
     "cryptography>=42.0",
 ]
