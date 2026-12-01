@@ -1,5 +1,7 @@
+import base64
 import json
 from unittest.mock import patch
+from urllib.parse import urlparse, parse_qs
 
 import pytest
 
@@ -20,104 +22,186 @@ class FakeResponse:
         return self.payload if size < 0 else self.payload[:size]
 
 
-def test_snapshot_maps_user_assistant_reasoning_tool_and_provenance():
-    session_payload = [{
+def server_info():
+    return {"version": "2.4.1", "pid": 123, "urls": [], "paths": {}}
+
+
+def session_info():
+    return {
         "id": "ses_123",
         "title": "Fix the bug",
-        "directory": "/workspace/demo",
         "time": {"created": 1000, "updated": 5000},
-    }]
-    message_payload = [{
-        "info": {
-            "id": "msg_1",
-            "role": "user",
-            "time": {"created": 1500},
-        },
-        "parts": [{"id": "prt_user", "type": "text", "text": "Fix the bug"}],
-    }, {
-        "info": {
-            "id": "msg_2",
-            "role": "assistant",
-            "time": {"created": 2000},
-            "model": {"providerID": "example", "modelID": "model-x"},
-        },
-        "parts": [
-            {"id": "prt_reason", "type": "reasoning", "text": "Inspect source"},
-            {"id": "prt_text", "type": "text", "text": "I found the issue"},
+        "model": {"providerID": "example", "modelID": "model-x"},
+        "location": {"directory": "/workspace/demo"},
+        "cost": 0.25,
+        "outcome": "succeeded",
+    }
+
+
+def message_page():
+    return {
+        "data": [
             {
-                "id": "prt_tool",
-                "callID": "call_1",
-                "type": "tool",
-                "tool": "bash",
-                "state": {
-                    "status": "completed",
-                    "input": {"command": "pytest"},
-                    "output": "2 passed",
-                    "time": {"start": 2500, "end": 3000},
-                },
+                "id": "msg_1",
+                "type": "user",
+                "time": {"created": 1500},
+                "text": "Fix the bug",
+            },
+            {
+                "id": "msg_2",
+                "type": "assistant",
+                "time": {"created": 2000},
+                "agent": "build",
+                "model": {"providerID": "example", "modelID": "model-x"},
+                "content": [
+                    {
+                        "type": "reasoning",
+                        "id": "prt_reason",
+                        "text": "Inspect source",
+                        "time": {"start": 2100},
+                    },
+                    {
+                        "type": "text",
+                        "id": "prt_text",
+                        "text": "I found the issue",
+                        "time": {"start": 2200},
+                    },
+                    {
+                        "id": "call_1",
+                        "type": "tool",
+                        "name": "bash",
+                        "executed": True,
+                        "state": {
+                            "status": "completed",
+                            "input": {"command": "pytest"},
+                            "content": [{"type": "text", "text": "2 passed"}],
+                        },
+                        "time": {"start": 2500, "end": 3000},
+                    },
+                ],
+            },
+            {
+                "id": "msg_3",
+                "type": "synthetic",
+                "time": {"created": 3500},
+                "text": "Imported historical context",
             },
         ],
-    }]
-    responses = [FakeResponse(session_payload), FakeResponse(message_payload)]
-    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
+        "cursor": {"next": None, "previous": None},
+    }
+
+
+def test_v2_snapshot_maps_projected_messages_and_tool_content():
+    responses = [
+        FakeResponse(server_info()),
+        FakeResponse(session_info()),
+        FakeResponse(message_page()),
+    ]
+    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses) as urlopen:
         result = OpenCodeAPIReader().read_session("ses_123")
 
     assert result["$schema"] == "https://agentson.dev/schema/v1.2.json"
-    assert result["version"] == "1.2"
     assert result["tool"]["name"] == "opencode"
+    assert result["tool"]["version"] == "2.4.1"
     assert result["agent"]["provider"] == "example"
-    assert result["metadata"]["capture"]["source_interface"] == "http-api"
-    assert result["metadata"]["capture"]["completeness"] == "snapshot_only"
+    assert result["metadata"]["capture"]["source_interface"] == "http-api-v2"
+    assert result["metadata"]["capture"]["source_interface_version"] == "v2"
+    assert result["metadata"]["capture"]["event_stream_consumed"] is False
+    assert result["metadata"]["capture"]["pagination_complete"] is True
     assert [entry["type"] for entry in result["entries"]] == [
-        "stream-meta", "user-query", "thought", "answer", "action", "observation"
+        "user-query", "thought", "answer", "action", "observation", "observation"
     ]
-    action = result["entries"][-2]
-    observation = result["entries"][-1]
+    action = result["entries"][3]
+    tool_observation = result["entries"][4]
     assert action["tool"] == "bash"
     assert action["status"] == "success"
     assert action["tool_call_id"] == "call_1"
     assert action["correlation_id"] == "call_1"
     assert action["args"] == {"command": "pytest"}
     assert action["timestamp"] == 2500
-    assert observation["source"] == "tool"
-    assert observation["text"] == "2 passed"
-    assert observation["timestamp"] == 3000
-    assert result["entries"][1]["provenance"]["source"] == "user"
-    assert result["entries"][2]["provenance"]["source"] == "export"
-    assert result["metadata"]["source_id_map"]["4"] == {
-        "message_id": "msg_2", "part_id": "prt_tool"
+    assert tool_observation["source"] == "tool"
+    assert tool_observation["text"] == "2 passed"
+    assert tool_observation["timestamp"] == 3000
+    assert result["entries"][0]["provenance"]["source"] == "user"
+    assert result["entries"][1]["provenance"]["source"] == "export"
+    assert result["entries"][5]["source"] == "system"
+    assert result["metadata"]["source_id_map"]["3"] == {
+        "message_id": "msg_2", "part_id": "call_1"
     }
     assert result["metadata"]["capture"]["response_sha256"]
     assert result["context"]["working_directory"] == "/workspace/demo"
     assert result["task"] == "Fix the bug"
-
-    # Keep the adapter honest against the repository's canonical schema.
-    from pathlib import Path
-    import jsonschema
-    schema_path = Path(__file__).parents[1] / "spec" / "v1.2.json"
-    schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    jsonschema.Draft202012Validator(schema).validate(result)
-
-
-def test_rejects_unsafe_session_id():
-    reader = OpenCodeAPIReader()
-    with pytest.raises(ValueError):
-        reader.read_session("../other")
+    assert result["outcome"] == "succeeded"
+    assert result["metadata"]["cost"] == 0.25
+    assert len(urlopen.call_args_list) == 3
+    assert urlopen.call_args_list[0].args[0].full_url.endswith("/api/info")
+    assert urlopen.call_args_list[1].args[0].full_url.endswith("/api/session/ses_123")
+    assert "/api/session/ses_123/message?" in urlopen.call_args_list[2].args[0].full_url
 
 
-def test_list_sessions_orders_by_updated_time_and_limits():
-    payload = [
-        {"id": "old", "time": {"updated": 100}},
-        {"id": "new", "time": {"updated": 900}},
-        {"id": "mid", "time": {"updated": 500}},
-        {"id": "unknown", "time": {}},
+def test_message_pagination_reads_all_pages_and_detects_cursor():
+    first = {
+        "data": [{"id": "msg_1", "type": "user", "time": {"created": 1}, "text": "one"}],
+        "cursor": {"next": "cursor-next"},
+    }
+    second = {
+        "data": [{"id": "msg_2", "type": "user", "time": {"created": 2}, "text": "two"}],
+        "cursor": {"next": None},
+    }
+    responses = [
+        FakeResponse(server_info()),
+        FakeResponse(session_info()),
+        FakeResponse(first),
+        FakeResponse(second),
     ]
+    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses) as urlopen:
+        result = OpenCodeAPIReader().read_session("ses_123")
+    assert [entry["text"] for entry in result["entries"]] == ["one", "two"]
+    second_page_url = urlopen.call_args_list[3].args[0].full_url
+    assert "cursor=cursor-next" in second_page_url
+    assert "order=" not in second_page_url
+
+
+def test_list_sessions_uses_v2_endpoint_and_explicit_order():
+    payload = {
+        "data": [{"id": "ses_new"}, {"id": "ses_old"}],
+        "cursor": {"next": None},
+    }
     with patch(
         "readers.opencode_api.urllib.request.urlopen",
         return_value=FakeResponse(payload),
-    ):
+    ) as urlopen:
         sessions = OpenCodeAPIReader().list_sessions(limit=2)
-    assert [item["id"] for item in sessions] == ["new", "mid"]
+    assert [item["id"] for item in sessions] == ["ses_new", "ses_old"]
+    parsed = urlparse(urlopen.call_args.args[0].full_url)
+    assert parsed.path == "/api/session"
+    assert parse_qs(parsed.query) == {"limit": ["2"], "order": ["desc"]}
+
+
+def test_rejects_invalid_session_id():
+    with pytest.raises(ValueError):
+        OpenCodeAPIReader().read_session("../other")
+    with pytest.raises(ValueError):
+        OpenCodeAPIReader().read_session("bad.id")
+
+
+def test_remote_endpoint_requires_explicit_opt_in_and_https():
+    with pytest.raises(ValueError, match="allow_remote"):
+        OpenCodeAPIReader(base_url="http://opencode.example.test:4096")
+    with pytest.raises(ValueError, match="HTTPS"):
+        OpenCodeAPIReader(
+            base_url="http://opencode.example.test:4096",
+            allow_remote=True,
+        )
+
+
+def test_response_size_limit_is_enforced():
+    with patch(
+        "readers.opencode_api.urllib.request.urlopen",
+        return_value=FakeResponse(server_info()),
+    ):
+        with pytest.raises(OpenCodeAPIError, match="size limit"):
+            OpenCodeAPIReader(max_response_bytes=2).server_info()
 
 
 def test_invalid_json_raises_api_error():
@@ -130,13 +214,36 @@ def test_invalid_json_raises_api_error():
         return_value=InvalidResponse(),
     ):
         with pytest.raises(OpenCodeAPIError):
-            OpenCodeAPIReader().list_sessions()
+            OpenCodeAPIReader().server_info()
 
 
-def test_response_size_limit_is_enforced():
-    with patch(
-        "readers.opencode_api.urllib.request.urlopen",
-        return_value=FakeResponse([{"id": "session"}]),
-    ):
-        with pytest.raises(OpenCodeAPIError, match="size limit"):
-            OpenCodeAPIReader(max_response_bytes=2).list_sessions()
+def test_unmapped_message_types_are_explicitly_recorded():
+    page = {
+        "data": [
+            {"id": "msg_x", "type": "model-switched", "time": {"created": 10}, "model": {}}
+        ],
+        "cursor": {"next": None},
+    }
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page)]
+    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
+        result = OpenCodeAPIReader().read_session("ses_123")
+    assert result["metadata"]["unmapped_message_types"] == {"model-switched": 1}
+    assert "not mapped" in result["entries"][0]["text"]
+
+
+def test_snapshot_output_validates_against_canonical_v1_2_schema():
+    from pathlib import Path
+    import jsonschema
+
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(message_page())]
+    with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
+        result = OpenCodeAPIReader().read_session("ses_123")
+    schema_path = Path(__file__).parents[1] / "spec" / "v1.2.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(result)
+
+
+def test_password_environment_variable_is_opencode_password():
+    with patch.dict("os.environ", {"OPENCODE_PASSWORD": "secret"}, clear=True):
+        reader = OpenCodeAPIReader()
+    assert reader.password == "secret"
