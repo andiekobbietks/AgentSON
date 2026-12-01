@@ -65,7 +65,7 @@ def test_workflow_dispatch_trigger_has_no_required_inputs(workflow):
 
 
 def test_workflow_grants_contents_write_permission(workflow):
-    assert workflow["permissions"] == {"contents": "write"}
+    assert workflow["permissions"] == {"contents": "write", "pull-requests": "write"}
 
 
 def test_workflow_defines_build_adr_index_job(workflow):
