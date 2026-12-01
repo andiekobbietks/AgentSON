@@ -127,6 +127,8 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["metadata"]["capture"]["source_interface"] == "http-api-v2-experimental-session-routes"
     assert result["metadata"]["capture"]["source_interface_version"] == "v2"
     assert result["metadata"]["capture"]["event_stream_consumed"] is False
+    assert result["metadata"]["capture"]["global_event_stream_consumed"] is False
+    assert result["metadata"]["capture"]["durable_event_log_consumed"] is False
     assert result["metadata"]["capture"]["pagination_complete"] is True
     assert [entry["type"] for entry in result["entries"]] == [
         "user-query", "thought", "answer", "action", "observation", "observation"
