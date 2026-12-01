@@ -158,6 +158,73 @@ class OpenCodeAPIReader:
             "OpenCode message pagination exceeded max_pages; increase the configured limit"
         )
 
+    def _read_inbox(self, session_id: str) -> List[Dict[str, Any]]:
+        """Read pending, not-yet-delivered inbox items for a session."""
+        path = "%s/session/%s/inbox" % (
+            self.API_PREFIX, urllib.parse.quote(session_id, safe="")
+        )
+        return self._unwrap_list(self._request_json(path))
+
+    def _normalise_inbox_item(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        """Preserve pending inbox state without mislabelling it as executed history."""
+        payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+        item_type = str(item.get("type", "unknown"))
+        result: Dict[str, Any] = {
+            "id": str(item.get("id", "")),
+            "type": item_type,
+            "delivery": str(item.get("delivery", "unknown")),
+            "payload_retained": False,
+        }
+        timestamp = self._time_value(item.get("time"), "created")
+        if timestamp is not None:
+            result["timestamp_ms"] = timestamp
+
+        if item_type in {"user", "synthetic"}:
+            result["text"] = str(payload.get("text", ""))
+            result["payload_retained"] = True
+        if item_type == "synthetic" and payload.get("description") is not None:
+            result["description"] = str(payload["description"])
+        if item_type == "user":
+            files = payload.get("files", [])
+            result["file_count"] = len(files) if isinstance(files, list) else 0
+            if self.include_attachment_metadata:
+                result["file_descriptors"] = self._file_descriptors(files)
+                result["agents"] = [
+                    str(value.get("name")) for value in payload.get("agents", [])
+                    if isinstance(value, dict) and value.get("name")
+                ] if isinstance(payload.get("agents"), list) else []
+                result["skills"] = [
+                    str(value.get("name")) for value in payload.get("skills", [])
+                    if isinstance(value, dict) and value.get("name")
+                ] if isinstance(payload.get("skills"), list) else []
+        if item_type == "move":
+            result["project_id"] = str(payload.get("projectID", ""))
+            if self.include_working_directory:
+                result["subpath"] = str(payload.get("subpath", ""))
+                location = payload.get("location")
+                if isinstance(location, dict) and location.get("directory"):
+                    result["location_directory"] = str(location["directory"])
+        return result
+
+    @staticmethod
+    def _file_descriptors(files: Any) -> List[Dict[str, Any]]:
+        descriptors: List[Dict[str, Any]] = []
+        for file_item in files if isinstance(files, list) else []:
+            if not isinstance(file_item, dict):
+                continue
+            descriptor = {
+                "mime": str(file_item.get("mime", "unknown")),
+                "content_retained": False,
+            }
+            for key in ("name", "description"):
+                if file_item.get(key) is not None:
+                    descriptor[key] = str(file_item[key])
+            source = file_item.get("source")
+            if isinstance(source, dict) and source.get("type"):
+                descriptor["source_type"] = str(source["type"])
+            descriptors.append(descriptor)
+        return descriptors
+
     def read_session(self, session_id: str) -> Dict[str, Any]:
         """Read one persisted session and every message page available to the API."""
         if not session_id or not re.fullmatch(r"[a-zA-Z0-9_-]+", session_id):
@@ -171,6 +238,10 @@ class OpenCodeAPIReader:
             raise OpenCodeAPIError("OpenCode API returned a different session identifier")
 
         messages = self._read_all_messages(session_id)
+        inbox_items = self._read_inbox(session_id)
+        pending_inbox = [
+            self._normalise_inbox_item(item) for item in inbox_items
+        ]
         entries: List[Dict[str, Any]] = []
         source_id_map: Dict[str, Dict[str, str]] = {}
         source_message_metadata: Dict[str, Dict[str, Any]] = {}
@@ -215,22 +286,7 @@ class OpenCodeAPIReader:
                         "attachment_content_retained": False,
                     }
                     if self.include_attachment_metadata:
-                        descriptors = []
-                        for file_item in file_items:
-                            if not isinstance(file_item, dict):
-                                continue
-                            descriptor = {
-                                "mime": str(file_item.get("mime", "unknown")),
-                                "content_retained": False,
-                            }
-                            for key in ("name", "description"):
-                                if file_item.get(key) is not None:
-                                    descriptor[key] = str(file_item[key])
-                            source = file_item.get("source")
-                            if isinstance(source, dict) and source.get("type"):
-                                descriptor["source_type"] = str(source["type"])
-                            descriptors.append(descriptor)
-                        source_meta["file_descriptors"] = descriptors
+                        source_meta["file_descriptors"] = self._file_descriptors(file_items)
                         source_meta["agents"] = [
                             str(item.get("name")) for item in agents
                             if isinstance(item, dict) and item.get("name")
@@ -448,11 +504,14 @@ class OpenCodeAPIReader:
                     "source_interface_version": "v2",
                     "source_server_version": str(server_version) if server_version else "unknown",
                     "source_openapi_version": "3.1.0",
-                    "source_endpoint": session_path + "/message",
+                    "source_endpoint": session_path + "/message and /inbox",
                     "capture_mode": "snapshot",
                     "observation_state": "observed",
-                    "completeness": "persisted_message_pages_read",
+                    "completeness": "persisted_message_pages_and_pending_inbox_read",
                     "pagination_complete": True,
+                    "message_endpoint_excludes_inbox": True,
+                    "pending_inbox_included": True,
+                    "pending_inbox_count": len(pending_inbox),
                     "event_stream_consumed": False,
                     "global_event_stream_consumed": False,
                     "durable_event_log_consumed": False,
@@ -462,6 +521,7 @@ class OpenCodeAPIReader:
                 },
                 "source_id_map": source_id_map,
                 "source_message_metadata": source_message_metadata,
+                "pending_inbox": pending_inbox,
                 "unmapped_message_types": unmapped_types,
             },
             "digest": {
