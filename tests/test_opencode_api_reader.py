@@ -108,11 +108,46 @@ def message_page():
     }
 
 
+def inbox_page():
+    return {
+        "data": [
+            {
+                "id": "inbox_1",
+                "sessionID": "ses_123",
+                "time": {"created": 4000},
+                "type": "user",
+                "payload": {
+                    "text": "Queued follow-up",
+                    "files": [{
+                        "data": "c2VjcmV0",
+                        "mime": "text/plain",
+                        "name": "queued.txt",
+                        "source": {"type": "file"},
+                    }],
+                },
+                "delivery": "queue",
+            },
+            {
+                "id": "inbox_2",
+                "sessionID": "ses_123",
+                "time": {"created": 4500},
+                "type": "synthetic",
+                "payload": {
+                    "text": "Imported archive capsule",
+                    "description": "Historical context",
+                },
+                "delivery": "queue",
+            },
+        ]
+    }
+
+
 def test_v2_snapshot_maps_projected_messages_and_tool_content():
     responses = [
         FakeResponse(server_info()),
         FakeResponse(session_info()),
         FakeResponse(message_page()),
+        FakeResponse(inbox_page()),
     ]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses) as urlopen:
         result = OpenCodeAPIReader(
@@ -130,6 +165,8 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["metadata"]["capture"]["global_event_stream_consumed"] is False
     assert result["metadata"]["capture"]["durable_event_log_consumed"] is False
     assert result["metadata"]["capture"]["pagination_complete"] is True
+    assert result["metadata"]["capture"]["pending_inbox_included"] is True
+    assert result["metadata"]["capture"]["pending_inbox_count"] == 2
     assert [entry["type"] for entry in result["entries"]] == [
         "user-query", "thought", "answer", "action", "observation", "observation"
     ]
@@ -155,6 +192,12 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["task"] == "Fix the bug"
     assert result["outcome"] == "succeeded"
     assert result["metadata"]["cost"] == 0.25
+    assert result["metadata"]["pending_inbox"][0]["id"] == "inbox_1"
+    assert result["metadata"]["pending_inbox"][0]["delivery"] == "queue"
+    assert result["metadata"]["pending_inbox"][0]["text"] == "Queued follow-up"
+    assert result["metadata"]["pending_inbox"][0]["file_descriptors"][0]["name"] == "queued.txt"
+    assert result["metadata"]["pending_inbox"][1]["type"] == "synthetic"
+    assert result["metadata"]["pending_inbox"][1]["description"] == "Historical context"
     attachment_meta = result["metadata"]["source_message_metadata"]["msg_1"]
     assert attachment_meta["file_descriptors"][0]["name"] == "notes.txt"
     assert attachment_meta["file_descriptors"][0]["content_retained"] is False
@@ -162,10 +205,11 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert attachment_meta["agents"] == ["explore"]
     assert attachment_meta["skills"] == ["review"]
     assert "data" not in json.dumps(attachment_meta)
-    assert len(urlopen.call_args_list) == 3
+    assert len(urlopen.call_args_list) == 4
     assert urlopen.call_args_list[0].args[0].full_url.endswith("/api/info")
     assert urlopen.call_args_list[1].args[0].full_url.endswith("/api/session/ses_123")
     assert "/api/session/ses_123/message?" in urlopen.call_args_list[2].args[0].full_url
+    assert urlopen.call_args_list[3].args[0].full_url.endswith("/api/session/ses_123/inbox")
 
 
 def test_message_pagination_reads_all_pages_and_detects_cursor():
@@ -182,6 +226,7 @@ def test_message_pagination_reads_all_pages_and_detects_cursor():
         FakeResponse(session_info()),
         FakeResponse(first),
         FakeResponse(second),
+        FakeResponse({"data": []}),
     ]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses) as urlopen:
         result = OpenCodeAPIReader().read_session("ses_123")
@@ -253,7 +298,7 @@ def test_unmapped_message_types_are_explicitly_recorded():
         ],
         "cursor": {"next": None},
     }
-    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page)]
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page), FakeResponse({"data": []})]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
         result = OpenCodeAPIReader().read_session("ses_123")
     assert result["metadata"]["unmapped_message_types"] == {"future-event-v3": 1}
@@ -264,7 +309,7 @@ def test_snapshot_output_validates_against_canonical_v1_2_schema():
     from pathlib import Path
     import jsonschema
 
-    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(message_page())]
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(message_page()), FakeResponse(inbox_page())]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
         result = OpenCodeAPIReader().read_session("ses_123")
     schema_path = Path(__file__).parents[1] / "spec" / "v1.2.json"
@@ -288,7 +333,7 @@ def test_known_session_lifecycle_messages_are_mapped_not_marked_unmapped():
         ],
         "cursor": {"next": None},
     }
-    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page)]
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(page), FakeResponse({"data": []})]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
         result = OpenCodeAPIReader().read_session("ses_123")
     assert result["metadata"]["unmapped_message_types"] == {}
@@ -298,7 +343,7 @@ def test_known_session_lifecycle_messages_are_mapped_not_marked_unmapped():
 
 
 def test_sensitive_path_and_attachment_names_are_omitted_by_default():
-    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(message_page())]
+    responses = [FakeResponse(server_info()), FakeResponse(session_info()), FakeResponse(message_page()), FakeResponse(inbox_page())]
     with patch("readers.opencode_api.urllib.request.urlopen", side_effect=responses):
         result = OpenCodeAPIReader().read_session("ses_123")
     assert "context" not in result
