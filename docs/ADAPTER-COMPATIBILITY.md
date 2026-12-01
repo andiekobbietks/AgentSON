@@ -59,9 +59,10 @@ from readers.opencode_api import OpenCodeAPIReader
 reader = OpenCodeAPIReader(
     base_url="http://127.0.0.1:4096",
     # password can also be supplied through OPENCODE_PASSWORD
+    # local paths and attachment filenames remain omitted by default
 )
 sessions = reader.list_sessions(limit=20)
 snapshot = reader.read_session(sessions[0]["id"])
 ```
 
-This returns an AgentSON v1.2 session envelope. The capture metadata records the HTTP interface, OpenCode server version, adapter version, response SHA-256 digests, and whether all persisted message pages were read. It does not consume `GET /api/event` or the experimental per-session log, claim gap-free native-event capture, or provide policy enforcement. User attachment descriptors are retained, but base64 attachment contents are deliberately not copied into the archive. Review and redact sensitive session content before storing or sharing the result.
+This returns an AgentSON v1.2 session envelope. The capture metadata records the HTTP interface, OpenCode server version, adapter version, response SHA-256 digests, and whether all persisted message pages were read. It does not consume `GET /api/event` or the experimental per-session log, claim gap-free native-event capture, or provide policy enforcement. Working-directory paths and attachment names/descriptions are omitted by default; callers can opt in. Base64 attachment contents are never copied into the archive. Review and redact sensitive session content before storing or sharing the result.
