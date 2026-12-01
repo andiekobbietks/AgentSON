@@ -241,6 +241,7 @@ See [ROADMAP.md](ROADMAP.md) for current technical priorities. Roadmap items are
 
 - [AgentSON Core and Platform boundary](docs/architecture/repository-boundaries.md)
 - [ADR-018: Core and Platform product boundary](docs/architecture/adr-018-core-platform-product-boundary.md)
+- [Module migration inventory](docs/architecture/module-migration-inventory.md)
 ## Engineering Documentation
 
 - [Engineering standards](docs/standards/README.md)
