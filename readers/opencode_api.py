@@ -40,6 +40,8 @@ class OpenCodeAPIReader:
         max_response_bytes: int = 10 * 1024 * 1024,
         max_pages: int = 100,
         allow_remote: bool = False,
+        include_working_directory: bool = False,
+        include_attachment_metadata: bool = False,
     ) -> None:
         parsed = urllib.parse.urlsplit(base_url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
@@ -60,6 +62,8 @@ class OpenCodeAPIReader:
         self.timeout = timeout
         self.max_response_bytes = max_response_bytes
         self.max_pages = max_pages
+        self.include_working_directory = include_working_directory
+        self.include_attachment_metadata = include_attachment_metadata
         self.response_digests: Dict[str, str] = {}
 
     def _request_json(self, path: str) -> Any:
@@ -205,33 +209,37 @@ class OpenCodeAPIReader:
                 agents = message.get("agents", [])
                 skills = message.get("skills", [])
                 if message_id and (files or agents or skills):
-                    descriptors = []
-                    for file_item in files if isinstance(files, list) else []:
-                        if not isinstance(file_item, dict):
-                            continue
-                        descriptor = {
-                            "mime": str(file_item.get("mime", "unknown")),
-                            "content_retained": False,
-                        }
-                        for key in ("name", "description"):
-                            if file_item.get(key) is not None:
-                                descriptor[key] = str(file_item[key])
-                        source = file_item.get("source")
-                        if isinstance(source, dict) and source.get("type"):
-                            descriptor["source_type"] = str(source["type"])
-                        descriptors.append(descriptor)
-                    source_message_metadata[str(message_id)] = {
-                        "file_descriptors": descriptors,
+                    file_items = files if isinstance(files, list) else []
+                    source_meta: Dict[str, Any] = {
+                        "file_count": len(file_items),
                         "attachment_content_retained": False,
-                        "agents": [
+                    }
+                    if self.include_attachment_metadata:
+                        descriptors = []
+                        for file_item in file_items:
+                            if not isinstance(file_item, dict):
+                                continue
+                            descriptor = {
+                                "mime": str(file_item.get("mime", "unknown")),
+                                "content_retained": False,
+                            }
+                            for key in ("name", "description"):
+                                if file_item.get(key) is not None:
+                                    descriptor[key] = str(file_item[key])
+                            source = file_item.get("source")
+                            if isinstance(source, dict) and source.get("type"):
+                                descriptor["source_type"] = str(source["type"])
+                            descriptors.append(descriptor)
+                        source_meta["file_descriptors"] = descriptors
+                        source_meta["agents"] = [
                             str(item.get("name")) for item in agents
                             if isinstance(item, dict) and item.get("name")
-                        ] if isinstance(agents, list) else [],
-                        "skills": [
+                        ] if isinstance(agents, list) else []
+                        source_meta["skills"] = [
                             str(item.get("name")) for item in skills
                             if isinstance(item, dict) and item.get("name")
-                        ] if isinstance(skills, list) else [],
-                    }
+                        ] if isinstance(skills, list) else []
+                    source_message_metadata[str(message_id)] = source_meta
                 content_count += 1
                 continue
 
@@ -477,7 +485,7 @@ class OpenCodeAPIReader:
         if session.get("outcome"):
             result["outcome"] = str(session["outcome"])
         location = session.get("location")
-        if isinstance(location, dict) and location.get("directory"):
+        if self.include_working_directory and isinstance(location, dict) and location.get("directory"):
             result["context"] = {"working_directory": str(location["directory"])}
         if isinstance(session.get("cost"), (int, float)):
             result["metadata"]["cost"] = session["cost"]
@@ -604,6 +612,8 @@ def read_api_session(
     password: Optional[str] = None,
     timeout: float = 10.0,
     allow_remote: bool = False,
+    include_working_directory: bool = False,
+    include_attachment_metadata: bool = False,
 ) -> Dict[str, Any]:
     """Convenience function for one OpenCode v2 HTTP API snapshot."""
     return OpenCodeAPIReader(
@@ -611,4 +621,6 @@ def read_api_session(
         password=password,
         timeout=timeout,
         allow_remote=allow_remote,
+        include_working_directory=include_working_directory,
+        include_attachment_metadata=include_attachment_metadata,
     ).read_session(session_id)
