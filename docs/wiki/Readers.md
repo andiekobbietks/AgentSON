@@ -18,10 +18,13 @@ The repository contains the following reader modules. This is a source-tree inve
 | Gemini | `readers/gemini.py` | No dedicated `test_gemini.py` found in this snapshot |
 | FreeStyle Libre | `readers/libre.py` | No dedicated `test_libre.py` found in this snapshot |
 | MiniMax | `readers/minimax.py` | Yes: `tests/test_minimax.py` |
-| OpenCode | `readers/opencode.py` | Yes: `tests/test_opencode.py` |
+| OpenCode (SQLite) | `readers/opencode.py` | Yes: `tests/test_opencode.py` |
+| OpenCode v2 HTTP API | `readers/opencode_api.py` | Yes: `tests/test_opencode_api_reader.py` |
 | VibeEdge | `readers/vibeedge.py` | No dedicated `test_vibeedge.py` found in this snapshot |
 
 The source tree also contains importers for A2A, AGNTCY, ChatGPT and MCP under `importers/`. These are importer integrations and should not be counted as source readers without a clearly defined inventory rule.
+
+OpenCode now has two distinct capture paths: the existing local SQLite reader and the new documented v2 HTTP API snapshot reader. The HTTP reader follows persisted-message cursor pagination and records that it did not consume the volatile `/api/event` stream. These readers are separate from `consumers/opencode.py`, which imports an AgentSON archive into OpenCode v2 as a queued synthetic message. The new HTTP reader's mocked tests have been added; do not label them passed until CI or a local test run confirms them.
 
 ## Cross-harness conformance
 
