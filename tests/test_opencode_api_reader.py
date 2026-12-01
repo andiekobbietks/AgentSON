@@ -46,6 +46,14 @@ def message_page():
                 "type": "user",
                 "time": {"created": 1500},
                 "text": "Fix the bug",
+                "files": [{
+                    "data": "c2VjcmV0",
+                    "mime": "text/plain",
+                    "name": "notes.txt",
+                    "source": {"type": "file"},
+                }],
+                "agents": [{"name": "explore"}],
+                "skills": [{"name": "review"}],
             },
             {
                 "id": "msg_2",
@@ -133,6 +141,13 @@ def test_v2_snapshot_maps_projected_messages_and_tool_content():
     assert result["task"] == "Fix the bug"
     assert result["outcome"] == "succeeded"
     assert result["metadata"]["cost"] == 0.25
+    attachment_meta = result["metadata"]["source_message_metadata"]["msg_1"]
+    assert attachment_meta["file_descriptors"][0]["name"] == "notes.txt"
+    assert attachment_meta["file_descriptors"][0]["content_retained"] is False
+    assert attachment_meta["attachment_content_retained"] is False
+    assert attachment_meta["agents"] == ["explore"]
+    assert attachment_meta["skills"] == ["review"]
+    assert "data" not in json.dumps(attachment_meta)
     assert len(urlopen.call_args_list) == 3
     assert urlopen.call_args_list[0].args[0].full_url.endswith("/api/info")
     assert urlopen.call_args_list[1].args[0].full_url.endswith("/api/session/ses_123")
