@@ -309,7 +309,6 @@ class OpenCodeAPIReader:
                 "total_entries": len(entries),
                 "by_type": by_type,
                 "by_confidence": by_confidence,
-                "has_gaps": False,
             },
         }
         if created is not None:
