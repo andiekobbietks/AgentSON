@@ -24,7 +24,7 @@ The repository contains the following reader modules. This is a source-tree inve
 
 The source tree also contains importers for A2A, AGNTCY, ChatGPT and MCP under `importers/`. These are importer integrations and should not be counted as source readers without a clearly defined inventory rule.
 
-OpenCode now has two distinct capture paths: the existing local SQLite reader and the new documented v2 HTTP API snapshot reader. The HTTP reader follows persisted-message cursor pagination and records that it did not consume the volatile `/api/event` stream. These readers are separate from `consumers/opencode.py`, which imports an AgentSON archive into OpenCode v2 as a queued synthetic message. The new HTTP reader's mocked tests have been added; do not label them passed until CI or a local test run confirms them.
+OpenCode now has two distinct capture paths: the existing local SQLite reader and the new documented v2 HTTP API snapshot reader. The HTTP reader follows persisted-message cursor pagination, reads pending inbox items separately, and records that it did not consume the volatile `/api/event` stream or the experimental durable event log. These readers are separate from `consumers/opencode.py`, which imports an AgentSON archive into OpenCode v2 as a queued synthetic message. The new HTTP reader's mocked tests have been added; do not label them passed until CI or a local test run confirms them.
 
 ## Cross-harness conformance
 
