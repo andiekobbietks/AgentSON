@@ -63,4 +63,4 @@ sessions = reader.list_sessions(limit=20)
 snapshot = reader.read_session(sessions[0]["id"])
 ```
 
-This returns an AgentSON v1.2 session document. The capture metadata records the HTTP interface, adapter version, response SHA-256 digests and `snapshot_only` completeness. It does not consume `GET /event`, claim gap-free live capture, or provide policy enforcement. Review and redact sensitive session content before storing or sharing the result.
+This returns an AgentSON v1.2 session envelope. The capture metadata records the HTTP interface, OpenCode server version, adapter version, response SHA-256 digests, and whether all persisted message pages were read. It does not consume `GET /api/event`, claim gap-free live capture, or provide policy enforcement. User attachment descriptors are retained, but base64 attachment contents are deliberately not copied into the archive. Review and redact sensitive session content before storing or sharing the result.
