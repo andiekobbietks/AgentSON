@@ -35,5 +35,9 @@ jobs:
             --output docs/standards/adr-index.html \
             --title "AgentSON — Architecture Decision Records"
           python .github/workflows/apply_adr_theme.py
+      - name: Generate and theme ADR index
+        run: |
+          adr-viewer --adr-path docs/standards/adrs/ --output docs/standards/adr-index.html --title "AgentSON — Architecture Decision Records"
+          python3 .github/workflows/apply_adr_theme.py
       - name: Run test suite
         run: python -m pytest -q
