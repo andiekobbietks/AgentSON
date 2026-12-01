@@ -228,3 +228,15 @@ def test_cli_launch_deletes_session_when_readback_verification_fails(tmp_path, m
 
     assert deleted == ["ses_orphaned"]
     assert "read-back mismatch" in capsys.readouterr().err
+
+
+
+def test_redactor_removes_complete_quoted_credential_values():
+    from tools.pii_redactor import PIIRedactor
+
+    redacted, findings = PIIRedactor(use_model=False).redact_text(
+        'Use password="rose bud cedar" for the test'
+    )
+    assert "rose bud cedar" not in redacted
+    assert "[SECRET]" in redacted
+    assert any(item["type"] == "secret" for item in findings)
