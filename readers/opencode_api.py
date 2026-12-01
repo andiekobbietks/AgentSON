@@ -291,10 +291,10 @@ class OpenCodeAPIReader:
                                 observation["attachments"] = attachments
                             append_entry(observation, message_id, part_id)
                     else:
+                        unknown_type = "assistant-content:" + str(part_type)
+                        unmapped_types[unknown_type] = unmapped_types.get(unknown_type, 0) + 1
                         self._append_unmapped(
-                            append_entry, entries, message_id, part_id,
-                            "assistant-content:" + str(part_type),
-                            part_time,
+                            append_entry, message_id, part_id, unknown_type, part_time
                         )
                 continue
 
@@ -323,10 +323,12 @@ class OpenCodeAPIReader:
                     "agent": "opencode",
                     "tool": "shell",
                     "args": {"command": str(message.get("command", ""))},
-                    "status": self._map_shell_status(shell_status),
                     **({"timestamp": message_time} if message_time is not None else {}),
                     "provenance": self._provenance("export", message_time),
                 }
+                shell_status_value = self._map_shell_status(shell_status)
+                if shell_status_value:
+                    action["status"] = shell_status_value
                 append_entry(action, message_id)
                 if message.get("output"):
                     append_entry({
@@ -414,11 +416,17 @@ class OpenCodeAPIReader:
             },
         }
         if created is not None:
-            result["started_at"] = self._millis_to_iso(created)
+            iso_created = self._millis_to_iso(created)
+            if iso_created:
+                result["started_at"] = iso_created
         if updated is not None:
-            result["ended_at"] = self._millis_to_iso(updated)
+            iso_updated = self._millis_to_iso(updated)
+            if iso_updated:
+                result["ended_at"] = iso_updated
         if heartbeat is not None:
-            result["heartbeat"] = self._millis_to_iso(heartbeat)
+            iso_heartbeat = self._millis_to_iso(heartbeat)
+            if iso_heartbeat:
+                result["heartbeat"] = iso_heartbeat
         if session.get("title"):
             result["task"] = str(session["title"])
         if session.get("outcome"):
@@ -431,7 +439,7 @@ class OpenCodeAPIReader:
         return result
 
     @staticmethod
-    def _append_unmapped(append_entry, entries, message_id, part_id, message_type, timestamp):
+    def _append_unmapped(append_entry, message_id, part_id, message_type, timestamp):
         append_entry({
             "type": "observation",
             "agent": "opencode",
@@ -462,13 +470,13 @@ class OpenCodeAPIReader:
         }.get(str(value).lower()) if value is not None else None
 
     @staticmethod
-    def _map_shell_status(value: Any) -> str:
+    def _map_shell_status(value: Any) -> Optional[str]:
         return {
             "exited": "success",
             "running": "running",
             "timeout": "error",
             "killed": "error",
-        }.get(str(value).lower(), "unknown")
+        }.get(str(value).lower()) if value is not None else None
 
     @staticmethod
     def _tool_output(state: Dict[str, Any]):
@@ -514,13 +522,13 @@ class OpenCodeAPIReader:
         return value if isinstance(value, int) and not isinstance(value, bool) else None
 
     @staticmethod
-    def _millis_to_iso(value: int) -> str:
+    def _millis_to_iso(value: int) -> Optional[str]:
         try:
             return datetime.fromtimestamp(
                 value / 1000, tz=timezone.utc
             ).isoformat().replace("+00:00", "Z")
         except (OverflowError, OSError, ValueError):
-            return ""
+            return None
 
 
 def read_api_session(
