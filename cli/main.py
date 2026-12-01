@@ -1297,7 +1297,7 @@ def cmd_resume(args):
         if args.launch:
             if args.target != "opencode":
                 raise ValueError("--launch is currently supported only with --target opencode")
-            from consumers.opencode import import_archive, verify_import
+            from consumers.opencode import delete_session, import_archive, verify_import
             password = os.environ.get("OPENCODE_SERVER_PASSWORD")
             imported = import_archive(
                 args.input,
@@ -1307,15 +1307,27 @@ def cmd_resume(args):
                 title=args.title,
                 context_packet=packet,
             )
-            verified = verify_import(
-                imported,
-                args.input,
-                base_url=args.server_url,
-                allow_remote=args.allow_remote,
-                password=password,
-            )
-            if not verified.get("verified"):
-                raise RuntimeError("OpenCode archive read-back verification failed")
+            try:
+                verified = verify_import(
+                    imported,
+                    args.input,
+                    base_url=args.server_url,
+                    allow_remote=args.allow_remote,
+                    password=password,
+                )
+                if not verified.get("verified"):
+                    raise RuntimeError("OpenCode archive read-back verification failed")
+            except (OSError, ValueError, RuntimeError) as verification_error:
+                try:
+                    delete_session(
+                        imported["session_id"],
+                        base_url=args.server_url,
+                        allow_remote=args.allow_remote,
+                        password=password,
+                    )
+                except (OSError, ValueError, RuntimeError):
+                    pass
+                raise verification_error
             session_id = imported["session_id"]
     except (OSError, ValueError, json.JSONDecodeError, RuntimeError) as exc:
         print(f"Error creating continuation: {exc}", file=sys.stderr)
