@@ -91,6 +91,13 @@ def test_snapshot_maps_user_assistant_reasoning_tool_and_provenance():
     assert result["context"]["working_directory"] == "/workspace/demo"
     assert result["task"] == "Fix the bug"
 
+    # Keep the adapter honest against the repository's canonical schema.
+    from pathlib import Path
+    import jsonschema
+    schema_path = Path(__file__).parents[1] / "spec" / "v1.2.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(result)
+
 
 def test_rejects_unsafe_session_id():
     reader = OpenCodeAPIReader()
