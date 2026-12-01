@@ -227,6 +227,7 @@ class OpenCodeAPIReader:
 
     def read_session(self, session_id: str) -> Dict[str, Any]:
         """Read one persisted session and every message page available to the API."""
+        capture_started_at = self._now_iso()
         if not session_id or not re.fullmatch(r"[a-zA-Z0-9_-]+", session_id):
             raise ValueError("session_id cannot be represented by the AgentSON v1.2 id field")
 
@@ -482,6 +483,7 @@ class OpenCodeAPIReader:
             by_confidence[confidence] = by_confidence.get(confidence, 0) + 1
 
         server_version = server.get("version")
+        capture_completed_at = self._now_iso()
         result: Dict[str, Any] = {
             "$schema": "https://agentson.dev/schema/v1.2.json",
             "id": session_id,
@@ -506,6 +508,9 @@ class OpenCodeAPIReader:
                     "source_openapi_version": "3.1.0",
                     "source_endpoint": session_path + "/message and /inbox",
                     "capture_mode": "snapshot",
+                    "consistency": "best_effort_non_atomic_multi_endpoint_read",
+                    "capture_started_at": capture_started_at,
+                    "capture_completed_at": capture_completed_at,
                     "observation_state": "observed",
                     "completeness": "persisted_message_pages_and_pending_inbox_read",
                     "pagination_complete": True,
@@ -657,6 +662,10 @@ class OpenCodeAPIReader:
         part_time = part.get("time") if isinstance(part.get("time"), dict) else {}
         value = part_time.get("end")
         return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+    @staticmethod
+    def _now_iso() -> str:
+        return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
     @staticmethod
     def _millis_to_iso(value: int) -> Optional[str]:
