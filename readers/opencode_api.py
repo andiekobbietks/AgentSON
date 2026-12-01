@@ -454,6 +454,8 @@ class OpenCodeAPIReader:
                     "completeness": "persisted_message_pages_read",
                     "pagination_complete": True,
                     "event_stream_consumed": False,
+                    "global_event_stream_consumed": False,
+                    "durable_event_log_consumed": False,
                     "adapter_name": "agentson.readers.opencode_api",
                     "adapter_version": self.ADAPTER_VERSION,
                     "response_sha256": dict(self.response_digests),
