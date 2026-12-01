@@ -19,7 +19,7 @@ The repository contains the following reader modules. This is a source-tree inve
 | FreeStyle Libre | `readers/libre.py` | No dedicated `test_libre.py` found in this snapshot |
 | MiniMax | `readers/minimax.py` | Yes: `tests/test_minimax.py` |
 | OpenCode (SQLite) | `readers/opencode.py` | Yes: `tests/test_opencode.py` |
-| OpenCode v2 HTTP API | `readers/opencode_api.py` | Yes: `tests/test_opencode_api_reader.py` |
+| OpenCode v2 HTTP API (experimental session routes) | `readers/opencode_api.py` | Yes: `tests/test_opencode_api_reader.py` |
 | VibeEdge | `readers/vibeedge.py` | No dedicated `test_vibeedge.py` found in this snapshot |
 
 The source tree also contains importers for A2A, AGNTCY, ChatGPT and MCP under `importers/`. These are importer integrations and should not be counted as source readers without a clearly defined inventory rule.
