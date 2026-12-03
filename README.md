@@ -33,13 +33,13 @@
 
 ---
 
-## Why This Exists
+## Why I started AgentSON
 
-AI tools create valuable execution history, but that history is often stored in runtime-specific databases, logs or interfaces. When a tool changes, disappears or cannot expose its records, users can lose access to the context needed to understand, reproduce or continue previous work.
+I started AgentSON because I did not want valuable AI-agent execution history to remain trapped in the database, logs or interface of whichever runtime happened to create it. When a tool changes, disappears or cannot expose its records, the context needed to understand, reproduce or continue previous work can disappear with it.
 
-AgentSON explores a portable, structured representation for that history. The same principles apply across coding agents, multi-agent workflows, automation and research: preserve source provenance, make transformations explicit, and keep records usable independently of the originating runtime.
+My aim is to provide a portable, structured way to preserve that history. I want the same format to work across coding agents, multi-agent workflows, automation and research, while keeping the source provenance visible, making transformations explicit, and leaving records usable independently of the runtime that produced them.
 
-GDPR Article 20 provides a right to data portability in defined circumstances. The EU AI Act establishes transparency and record-keeping obligations for certain AI systems. AgentSON is an open technical format that may support relevant workflows; it is not a legal-compliance mechanism or a substitute for the obligations of controllers, providers or deployers.
+There is also a wider data-governance context. GDPR Article 20 provides a right to data portability in defined circumstances, and the EU AI Act establishes transparency and record-keeping obligations for certain AI systems. I see AgentSON as an open technical format that may support relevant workflows, not as a legal-compliance mechanism or a substitute for the obligations of controllers, providers or deployers.
 
 ## The Problem
 
