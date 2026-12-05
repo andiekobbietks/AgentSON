@@ -19,6 +19,22 @@ from cli.help_system import WORDMARK, WORDMARK_SON_START, WORDMARK_TAGLINE
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
+def _package_version() -> str:
+    """The installed version, read from package metadata.
+
+    ``pyproject.toml`` is the source of truth. The fallback covers running
+    from a checkout that was never installed.
+    """
+    try:
+        from importlib.metadata import PackageNotFoundError, version
+        return version("agentson")
+    except (PackageNotFoundError, ImportError, ValueError):
+        return "0.2.1"
+
+
+__version__ = _package_version()
+
+
 def get_default_db_paths():
     """Get default database paths for each tool."""
     home = Path.home()
@@ -72,7 +88,11 @@ def _load_agentson(path):
 def cmd_export(args):
     """Export session(s) to AgentSON format."""
     from readers.opencode import read as read_opencode, list_sessions as list_opencode
-    from readers.minimax import read as read_minimax, list_sessions as list_minimax
+    from readers.minimax import (
+        read as read_minimax,
+        list_sessions as list_minimax,
+        sources_exist as minimax_sources_exist,
+    )
     from readers.antigravity import read_antigravity_session, get_antigravity_sessions
     from readers.libre import read_libre_csv
     
@@ -105,8 +125,9 @@ def cmd_export(args):
             
     elif args.tool == "minimax":
         db_path = db_paths["minimax"]
-        if not db_path.exists():
-            print(f"Error: MiniMax database not found at {db_path}", file=sys.stderr)
+        if not minimax_sources_exist(str(db_path)):
+            print(f"Error: no MiniMax session store found at {db_path.parent}"
+                  " (looked for sqlite.db and v2/)", file=sys.stderr)
             sys.exit(1)
             
         if args.all:
@@ -396,7 +417,7 @@ def cmd_export(args):
 def cmd_list(args):
     """List available sessions."""
     from readers.opencode import list_sessions as list_opencode
-    from readers.minimax import list_sessions as list_minimax
+    from readers.minimax import list_sessions as list_minimax, sources_exist as minimax_sources_exist
     from readers.antigravity import get_antigravity_sessions
     
     db_paths = get_default_db_paths()
@@ -410,8 +431,9 @@ def cmd_list(args):
         
     elif args.tool == "minimax":
         db_path = db_paths["minimax"]
-        if not db_path.exists():
-            print(f"Error: MiniMax database not found at {db_path}", file=sys.stderr)
+        if not minimax_sources_exist(str(db_path)):
+            print(f"Error: no MiniMax session store found at {db_path.parent}"
+                  " (looked for sqlite.db and v2/)", file=sys.stderr)
             sys.exit(1)
         sessions = list_minimax(str(db_path), args.limit)
         
@@ -999,7 +1021,7 @@ def cmd_grc_export(args) -> None:
 
 def _display_banner() -> None:
     """The AgentSON ASCII wordmark + version — clean, no duplication."""
-    ver = '0.1.0'
+    ver = __version__
     # Clean: wordmark + baked PLATFORM + version + tagline, no pyfiglet retry
     from cli.help_system import WORDMARK, WORDMARK_PLATFORM
     for ln in list(WORDMARK) + list(WORDMARK_PLATFORM) + ["-" + ver + "-", "", "  AgentSON Platform  —  Enterprise Compliance & Audit"]:
@@ -1040,6 +1062,12 @@ TOPICS:
   agentson  mcp  a2a  agntcy  chatgpt  opencode
   chrome-devtools  claude-code  libre  validate  redact  publish  runbook
 """
+    )
+    # `--version` used to be an unrecognised argument (exit 2). The version
+    # now comes from package metadata, the same value the banner prints.
+    parser.add_argument(
+        "--version", action="version", version=f"agentson {__version__}",
+        help="Print the installed version and exit",
     )
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
     
@@ -1190,7 +1218,10 @@ TOPICS:
         hp.add_argument("topic", nargs="?", default=None, help="Topic to explore (e.g. mcp, a2a, validate)")
         hp.add_argument("--onboard", action="store_true", help="Re-run first-run onboarding")
 
-    _display_banner()
+    # A version query is a one-line answer, not a session start: skip the
+    # banner so `agentson --version` is scriptable.
+    if "--version" not in sys.argv[1:]:
+        _display_banner()
     args = parser.parse_args()
     
     if args.command == "export":

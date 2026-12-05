@@ -2,6 +2,26 @@
 
 All notable changes to AgentSON will be documented here. AgentSON uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **OpenCode 2.x sessions are readable** — `readers/opencode.py` read only the v1 `session` / `message` / `part` tables. It now detects `session_v2` / `session_message`, reads both layouts, prefers v2 for a session present in both, and lists both. Measured on `opencode.db` (2026-12-05): 177 sessions in v1, 402 in v2, **242 sessions existed only in v2** and were invisible.
+- **MiniMax 3.x sessions are readable** — MiniMax stopped writing `~/.minimax/sqlite.db`. `readers/minimax.py` now accepts the MiniMax data directory, reads the v2 history file and index through the new `readers/minimax_v2.py`, and still reads the legacy database. `agentson export --tool minimax` no longer reports "database not found" on a machine with 12 sessions on disk.
+- **MiniMax user prompts reach the export** — `messages.jsonl` holds only the host's injected notices; the prompts a person typed live in `local_runtime_message_rows`. Measured on session `mvs_c0fcf099…`: 11 injected notices in the history file, 13 real prompts only in the index. The reader merges both, so the export has 13 `user-query` entries instead of 0, and the 4 `Background task …` notices become observations.
+- **Missing columns no longer raise** — a row read from an older database is filled with defaults before conversion (`_with_defaults`), so a schema without `framework_type` or `effective_model_variant` yields `None` instead of `IndexError`.
+- **MiniMax listing reports the model** — the model is stored per token-usage row (`minimax/MiniMax-M3.1-Flash`), not on the session row; the listing now resolves it in one grouped query.
+
+### Added
+
+- **`readers/_layout.py`** — shared layout detection, read-only open (`mode=ro`), and a stderr warning when a newer layout family appears (`session_v3`, `v3/`). Three callers share it: OpenCode, MiniMax, and the CLI's source check.
+- **`tests/test_layout_v2.py`** — 9 tests: OpenCode v1 and v2, both layouts listed, unknown-layout warning, MiniMax v2 with and without the index, model reporting, legacy database, unknown-layout warning. Full suite: 245 passed.
+
+### Changed
+
+- **`agentson export --tool minimax` and `list --tool minimax`** test for a MiniMax data directory (legacy `sqlite.db` or `v2/`) rather than `sqlite.db` alone.
+- **Readers open other tools' databases read-only** — both stores are WAL and owned by running applications.
+
 ## [0.2.1] - 2026-07-08
 
 ### Added

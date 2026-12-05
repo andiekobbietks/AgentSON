@@ -288,7 +288,7 @@ AgentSON is NOT:
 | Source Tool | Database Location | Reader Module |
 |-------------|-------------------|---------------|
 | **opencode** | `~/.local/share/opencode/opencode.db` | `readers/opencode.py` |
-| **MiniMax** | `~/.minimax/sqlite.db` | `readers/minimax.py` |
+| **MiniMax** | `~/.minimax/` (legacy `sqlite.db`, or `v2/` on MiniMax 3.x) | `readers/minimax.py` |
 | **Antigravity IDE** | `~/.gemini/antigravity-ide/conversations/*.db` | `readers/antigravity.py` |
 | **Chrome DevTools AI** | `~\AppData\Local\Google\Chrome\User Data\*\Preferences` | `readers/chrome_devtools.py` |
 | **Cursor** | `~/.cursor/User/workspaceStorage/*/state.vscdb` | `readers/cursor.py` (planned) |
@@ -585,7 +585,7 @@ agentson/
 
 ```
 ~/.local/share/opencode/opencode.db     (1.6 GB, 21 tables)
-~/.minimax/sqlite.db                    (22 MB, 20 tables)
+~/.minimax/sqlite.db                    (22 MB, 20 tables; legacy only — MiniMax 3.x writes ~/.minimax/v2/)
 ~/.gemini/antigravity-ide/conversations/9a54d356-*.db  (7 MB, 7 tables)
 ```
 

@@ -36,12 +36,22 @@ The `data` blob for an assistant message looks like:
   }
 
 User messages have `msg_content` (the raw user text) and no tool_calls.
+
+MiniMax 3.x no longer writes that database. Its sessions live under
+``~/.minimax/v2/`` and are read through ``readers/minimax_v2.py``, which
+presents them in the row shapes above. This reader therefore takes either
+the legacy ``sqlite.db`` or the MiniMax data directory, lists sessions from
+every layout it finds, and converts them all through one path.
 """
 
 import sqlite3
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Dict, List, Optional, Any
+
+from . import minimax_v2 as _v2
+from ._layout import as_int, connect_read_only
 
 
 class MiniMaxReader:
@@ -51,12 +61,24 @@ class MiniMaxReader:
     SCHEMA_VERSION = "1.2"
 
     def __init__(self, db_path: str):
+        # `db_path` is the MiniMax data directory, or the legacy database
+        # inside it. Both are accepted, so callers built for the old
+        # default path keep working.
         self.db_path = db_path
+        path = Path(db_path)
+        self.legacy_db = path if not path.is_dir() else path / _v2.LEGACY_DB
+        self.root = _v2.resolve_root(db_path)
         self.conn: Optional[sqlite3.Connection] = None
 
     def connect(self):
-        self.conn = sqlite3.connect(self.db_path)
-        self.conn.row_factory = sqlite3.Row
+        """Open the legacy database, when MiniMax left one.
+
+        Its absence is not an error: v2 sessions are read from the history
+        folders and the index instead.
+        """
+        if self.legacy_db.is_file():
+            self.conn = connect_read_only(str(self.legacy_db))
+            self.conn.row_factory = sqlite3.Row
 
     def disconnect(self):
         if self.conn:
@@ -89,6 +111,11 @@ class MiniMaxReader:
         return cur.fetchall()
 
     def list_sessions(self, limit: int = 50) -> List[Dict]:
+        """Sessions from every layout, newest first.
+
+        A session present in both is listed once, from v2, because v2 is
+        the layout MiniMax still writes to.
+        """
         rows = self._safe_select(
             "sessions",
             preferred=[
@@ -97,28 +124,38 @@ class MiniMaxReader:
                 "status", "created_at", "updated_at", "last_active_at",
             ],
             order_by="updated_at DESC",
-            limit=limit,
-        )
-        out = []
+        ) if self.conn is not None else []
+        out = {}
         for row in rows:
             d = dict(row)
-            out.append(
-                {
-                    "id": d.get("session_id"),
-                    "title": d.get("title"),
-                    "agent": d.get("agent_name"),
-                    "framework_type": d.get("framework_type"),
-                    "model": d.get("effective_model"),
-                    "model_variant": d.get("effective_model_variant"),
-                    "status": d.get("status"),
-                    "created": d.get("created_at"),
-                    "updated": d.get("updated_at"),
-                    "last_active_at": d.get("last_active_at"),
-                }
-            )
-        return out
+            out[d.get("session_id")] = {
+                "id": d.get("session_id"),
+                "title": d.get("title"),
+                "agent": d.get("agent_name"),
+                "framework_type": d.get("framework_type"),
+                "model": d.get("effective_model"),
+                "model_variant": d.get("effective_model_variant"),
+                "status": d.get("status"),
+                "created": d.get("created_at"),
+                "updated": d.get("updated_at"),
+                "last_active_at": d.get("last_active_at"),
+                "layout": "legacy",
+            }
+        if self.root is not None:
+            _v2.warn_newer_layout(self.root)
+            for session_id, meta in _v2.summaries(self.root).items():
+                out[session_id] = _v2.listing_entry(meta)
+        ordered = sorted(out.values(), key=lambda s: as_int(s.get("updated")), reverse=True)
+        return ordered if limit is None else ordered[:limit]
 
     def read_session(self, session_id: str) -> Dict:
+        if self.root is not None:
+            loaded = _v2.load(self.root, session_id)
+            if loaded is not None:
+                return self._convert_v2(session_id, loaded)
+
+        if self.conn is None:
+            raise ValueError(f"Session {session_id} not found")
         cur = self.conn.cursor()
 
         cur.execute("SELECT * FROM sessions WHERE session_id = ?", (session_id,))
@@ -155,6 +192,15 @@ class MiniMaxReader:
 
         return self._convert_to_agentson(sess_row, msg_rows, token_rows, peer_rows)
 
+    def _convert_v2(self, session_id: str, loaded: Dict[str, Any]) -> Dict:
+        """Convert a v2 session, already in the legacy row shapes."""
+        document = self._convert_to_agentson(
+            loaded["session"], loaded["messages"], loaded["tokens"], loaded["peers"]
+        )
+        document["metadata"]["layout"] = "v2"
+        document["metadata"]["message_source"] = loaded["message_source"]
+        return document
+
     # --- conversion ---
 
     def _convert_to_agentson(
@@ -164,7 +210,18 @@ class MiniMaxReader:
         token_rows: List[sqlite3.Row],
         peer_rows: List[sqlite3.Row],
     ) -> Dict:
+        # Both layouts arrive here, and neither guarantees every column:
+        # `SELECT *` on an older database returns fewer keys, and a row read
+        # through _safe_select only has the columns that table actually has.
+        # Filling the defaults first turns a missing column into None instead
+        # of an IndexError.
+        sess = _with_defaults(sess, _SESSION_FIELDS)
+        msg_rows = [_with_defaults(m, _MESSAGE_FIELDS) for m in msg_rows]
+        token_rows = [_with_defaults(t, _TOKEN_FIELDS) for t in token_rows]
+        peer_rows = [_with_defaults(p, _PEER_FIELDS) for p in peer_rows]
+
         entries: List[Dict[str, Any]] = []
+        skipped = 0
 
         # Build stream-meta header first (timestamp = session start)
         entries.append(self._stream_meta_entry(sess, peer_rows))
@@ -307,6 +364,48 @@ class MiniMaxReader:
                         }
                     )
 
+            elif role == "system":
+                # Text MiniMax put into the conversation itself: reminders,
+                # notices, compaction summaries. No person typed it and the
+                # agent did not write it, so it is neither a query nor an
+                # answer.
+                text = blob.get("msg_content") or ""
+                if text:
+                    entry = {
+                        "type": "observation",
+                        "source": "system",
+                        "text": text,
+                        "provenance": {
+                            "confidence": "confirmed",
+                            "source": "system",
+                            "timestamp_ms": ts,
+                        },
+                    }
+                    if ts is not None:
+                        entry["timestamp"] = ts
+                    entries.append(entry)
+
+            elif role:
+                # Kept and labelled, so a role this reader has not met shows
+                # up in the export instead of vanishing.
+                entry = {
+                    "type": "system-event",
+                    "source": "other",
+                    "text": f"unmapped message role {role!r}: "
+                            + json.dumps(blob, ensure_ascii=False)[:2000],
+                    "provenance": {
+                        "confidence": "confirmed",
+                        "source": "system",
+                        "timestamp_ms": ts,
+                    },
+                }
+                if ts is not None:
+                    entry["timestamp"] = ts
+                entries.append(entry)
+
+            else:
+                skipped += 1
+
         # Sort entries by timestamp (stream-meta should stay first because it's
         # the session start; keep ties stable)
         def _key(e: Dict[str, Any]):
@@ -366,11 +465,13 @@ class MiniMaxReader:
                 "cost": total_cost,
                 "messages": len(msg_rows),
                 "parts": len(entries),
+                **({"rows_without_role": skipped} if skipped else {}),
                 "exported_at": datetime.now(timezone.utc).isoformat(),
                 "framework_type": sess["framework_type"],
                 "framework_session_id": sess["framework_session_id"],
                 "agent_name": sess["agent_name"],
                 "session_data_dir": sess["session_data_dir"],
+                "layout": "legacy",
             },
             "compliance": {
                 "jurisdiction": "uk",
@@ -491,6 +592,40 @@ class MiniMaxReader:
             return dt.isoformat().replace("+00:00", "Z")
         except Exception:
             return None
+
+
+def _with_defaults(row, defaults: Dict[str, Any]) -> Dict[str, Any]:
+    """A row as a dict with ``defaults`` filling anything the source lacks."""
+    values = dict(row) if row is not None else {}
+    return {**defaults, **values}
+
+
+_SESSION_FIELDS = {
+    "session_id": None, "agent_name": None, "title": None, "framework_type": None,
+    "framework_session_id": None, "effective_model": None,
+    "effective_model_variant": None, "status": None, "created_at": None,
+    "updated_at": None, "last_active_at": None, "workspace_dir": None,
+    "session_data_dir": None,
+}
+_MESSAGE_FIELDS = {"msg_id": None, "role": None, "data": None, "timestamp": None}
+_TOKEN_FIELDS = {
+    "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0,
+    "cache_read_tokens": 0, "cache_write_tokens": 0, "cost_usd": 0.0, "ts": None,
+}
+_PEER_FIELDS = {
+    "parent_session_id": None, "agent_name": None, "task_tree_id": None,
+    "created_at": None,
+}
+
+
+def sources_exist(db_path: str) -> bool:
+    """True when MiniMax left a legacy database or a v2 store at ``db_path``.
+
+    The CLI uses this in place of testing for ``sqlite.db`` alone, which
+    reported "database not found" on every machine running MiniMax 3.x.
+    """
+    root = _v2.resolve_root(db_path)
+    return root is not None and _v2.has_sources(root)
 
 
 def read(db_path: str, session_id: str) -> Dict:

@@ -27,7 +27,7 @@ This SOP describes how to export AI coding sessions from various tools (opencode
 | Tool | Database Location |
 |------|-------------------|
 | opencode | `~\.local\share\opencode\opencode.db` |
-| MiniMax | `~\.minimax\sqlite.db` |
+| MiniMax | `~\.minimax\` (legacy `sqlite.db`, or `v2\` on MiniMax 3.x) |
 | Antigravity IDE | `~\.gemini\antigravity-ide\conversations\*.db` |
 
 ---

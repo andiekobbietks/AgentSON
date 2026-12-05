@@ -122,7 +122,10 @@ Revenue from the platform funds AgentSON development. Both can exist without the
 | `docs/standards/adrs/adr-001…014` + `spec/ADR-015/016/017/022` | The 18 ADRs that exist on disk | ✅ |
 | `docs/standards/adrs/adr-018…021` | Platform separation, privacy model, enforcement, pricing | ❌ **Never written** — corrected 2026-10-21 |
 | `docs/platform/mvp-spec.md` | MVP architecture: Crawler→Analyze→Report→Enforce | ❌ **Never written** — corrected 2026-10-21 |
-| `readers/opencode.py` | OpenCode reader | ✅ repaired 2026-10-21 |
+| `readers/_layout.py` | Shared layout detection, read-only open, newer-layout warning | ✅ 2026-12-05 |
+| `readers/opencode.py` | OpenCode reader (v1 `session`/`message`/`part` + v2 `session_v2`/`session_message`) | ✅ repaired 2026-12-05 |
+| `readers/minimax.py` | MiniMax reader (legacy `sqlite.db` + v2 store via `minimax_v2.py`) | ✅ repaired 2026-12-05 |
+| `readers/minimax_v2.py` | MiniMax 3.x store: `~/.minimax/v2/` history files + `runtime-state.sqlite` index | ✅ 2026-12-05 |
 | `readers/claude_code.py` | Claude Code reader | ✅ |
 | `readers/chrome_devtools.py` | Chrome DevTools reader | ✅ |
 | `readers/vibeedge.py` | VibeEdge Studio reader (ThinkAgent DO + CodeGeneratorAgent DO, read-only) | ✅ 2026-10-21 |
@@ -138,6 +141,7 @@ Revenue from the platform funds AgentSON development. Both can exist without the
 | `agentson_platform/scan.py` | End-to-end Crawl→Analyze→Report entry point | ✅ Sprint 1 |
 | `tests/test_schema.py` | 70 schema validation tests | ✅ |
 | `tests/test_opencode_tool_output.py` | Regression tests for the `tool`-part branch and `_resolve_truncated_output` | ✅ 2026-10-21 |
+| `tests/test_layout_v2.py` | v1 + v2 layout tests for OpenCode and MiniMax, unknown-layout warning | ✅ 2026-12-05 |
 | `tools/flatten_schema.py` | Generates v1.2-entries.json | ✅ |
 | `tools/heart_monitor.py` | Health dashboard | ✅ |
 | `tools/session_timing.py` | Burst/idle analysis | ✅ |
