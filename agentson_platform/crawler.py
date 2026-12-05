@@ -2,9 +2,9 @@
 
 Three reader shapes exist, and each is handled once:
 
-* ``opencode`` / ``minimax`` / ``vibeedge`` -- identical module-level
+* ``opencode`` / ``minimax`` / ``akbuild`` -- identical module-level
   contract: ``list_sessions(db, limit)`` and ``read(db, sid)``. One branch
-  covers all three. The module-level VibeEdge pair is preferred over the
+  covers all three. The module-level AK Build pair is preferred over the
   class form because it disconnects in a ``finally``, so a crawler that
   loops over many sessions cannot leak a connection.
 * ``antigravity`` -- its read takes the **session dict**, not an id.
@@ -34,7 +34,7 @@ DEFAULT_LIMIT = 1000
 TEXT_FIELDS = ("text", "code", "output", "query", "content", "title")
 
 # Tools whose reader exposes the shared module-level contract.
-_DB_TOOLS = ("opencode", "minimax", "vibeedge")
+_DB_TOOLS = ("opencode", "minimax", "akbuild")
 
 
 @dataclass
@@ -96,7 +96,7 @@ def extract_text(doc: dict) -> Tuple[List[str], int]:
 
 
 def _crawl_shared(tool: str, path, limit: int) -> List[SessionDoc]:
-    """opencode, minimax, vibeedge -- one branch for all three."""
+    """opencode, minimax, akbuild -- one branch for all three."""
     import importlib
 
     module = importlib.import_module("readers.%s" % tool)

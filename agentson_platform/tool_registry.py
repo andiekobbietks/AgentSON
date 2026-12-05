@@ -74,7 +74,7 @@ def get_registry(tool_filter: Optional[List[str]] = None) -> Dict[str, ToolInfo]
     """
     from readers.claude_code import ClaudeCodeReader
     from readers.copilot_chat import CopilotChatReader
-    from readers.vibeedge import _default_root
+    from readers.akbuild import _default_root
 
     db = _default_paths()
 
@@ -101,11 +101,11 @@ def get_registry(tool_filter: Optional[List[str]] = None) -> Dict[str, ToolInfo]
             note="Antigravity IDE conversation exports",
         ),
         ToolInfo(
-            tool="vibeedge",
-            reader="readers.vibeedge:VibeedgeReader",
+            tool="akbuild",
+            reader="readers.akbuild:AkbuildReader",
             path=_default_root(),
             path_kind="directory",
-            note="VibeEdge wrangler state; chats live in Durable Object SQLite, "
+            note="AK Build wrangler state; chats live in Durable Object SQLite, "
             "not a single file",
         ),
         ToolInfo(

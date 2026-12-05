@@ -54,7 +54,7 @@ class ToolSummary:
     messages: int = 0
     """Sum of reader-reported message counts.
 
-    Kept separate from ``entries`` deliberately: the VibeEdge summary
+    Kept separate from ``entries`` deliberately: the AK Build summary
     reports ``messages`` (66 for a session the CLI also prints as
     ``Msgs: 66``), while the OpenCode summary carries no message count at
     all. Adding those into one number would mix two different

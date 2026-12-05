@@ -1,10 +1,10 @@
 """
-AgentSON Reader: vibeedge (VibeEdge Studio / VibeSDK)
+AgentSON Reader: akbuild (AK Build)
 
-Reads agent sessions out of VibeEdge's local Cloudflare state.
+Reads agent sessions out of AK Build's local Cloudflare state.
 
-Two backends exist, and they are not interchangeable (see
-vibesdk/worker/agents/core/conversation/MessageLoader.ts):
+Two backends exist, and they are not interchangeable (per AK Build's
+MessageLoader):
 
   think  -> ThinkAgent Durable Object, `assistant_messages` table.
             Each row is an AI-SDK UIMessage: {id, role, parts[]}.
@@ -12,7 +12,7 @@ vibesdk/worker/agents/core/conversation/MessageLoader.ts):
   phasic -> CodeGeneratorAgent Durable Object, `full_conversations`
             table: (id TEXT PRIMARY KEY, messages TEXT).
 
-Neither VibeEdge nor the Cloudflare `agents` SDK exposes an export
+Neither AK Build nor the Cloudflare `agents` SDK exposes an export
 endpoint for either store, which is why a direct reader is the only
 route. Both are opened read-only (mode=ro) because miniflare keeps
 them live while the dev server runs.
@@ -43,10 +43,13 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+# On-disk Durable Object namespace names in the local wrangler state. These
+# are identifiers written by the local dev server, not product branding;
+# renaming them here would break discovery of existing sessions.
 THINK_AGENT = "vibesdk-production-ThinkAgent"
 CODEGEN_AGENT = "vibesdk-production-CodeGeneratorAgent"
 
-# tool.name is a closed enum of 8 harnesses and VibeEdge is not among them,
+# tool.name is a closed enum of 8 harnesses and AK Build is not among them,
 # so it takes the escape hatch. Product identity lives in agent.provider,
 # which is a free string.
 TOOL_NAME = "other"
@@ -73,8 +76,8 @@ def _iso(ms: Optional[int]) -> Optional[str]:
             .strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z")
 
 
-class VibeedgeReader:
-    """Reads agent sessions from VibeEdge's local Cloudflare state."""
+class AkbuildReader:
+    """Reads agent sessions from AK Build's local Cloudflare state."""
 
     def __init__(self, root: Optional[str] = None):
         self.root = (Path(root) if root else _default_root())
@@ -245,7 +248,7 @@ class VibeedgeReader:
                         continue
                     entries.append({
                         "type": "thought", "text": p["text"],
-                        "agent": "vibesdk-think",
+                        "agent": "akbuild-think",
                         "correlation_id": msg_id,
                         "timestamp": ts,
                         "provenance": {"confidence": "confirmed",
@@ -265,7 +268,7 @@ class VibeedgeReader:
                     else:
                         entries.append({
                             "type": "answer", "text": txt,
-                            "agent": "vibesdk-think",
+                            "agent": "akbuild-think",
                             "correlation_id": msg_id, "timestamp": ts,
                             "provenance": {"confidence": "confirmed",
                                            "source": "export"},
@@ -284,7 +287,7 @@ class VibeedgeReader:
                         "tool_call_id": tid,
                         "correlation_id": tid or msg_id,
                         "status": "success" if done else "pending",
-                        "agent": "vibesdk-think", "timestamp": ts,
+                        "agent": "akbuild-think", "timestamp": ts,
                         "provenance": {"confidence": "confirmed",
                                        "source": "export"},
                     })
@@ -361,14 +364,14 @@ class VibeedgeReader:
                         "tool_call_id": tid,
                         "correlation_id": tid or mid,
                         "status": "success" if tid else "pending",
-                        "agent": "vibesdk-think",
+                        "agent": "akbuild-think",
                         "provenance": {"confidence": "confirmed",
                                        "source": "export"},
                     })
                 if body:
                     entries.append({
                         "type": "answer", "text": body,
-                        "agent": "vibesdk-think", "correlation_id": mid,
+                        "agent": "akbuild-think", "correlation_id": mid,
                         "provenance": {"confidence": "confirmed",
                                        "source": "export"},
                     })
@@ -386,10 +389,10 @@ class VibeedgeReader:
 
         doc: Dict[str, Any] = {
             "$schema": SCHEMA,
-            "id": f"vibesdk_{sid}",
-            "tool": {"name": TOOL_NAME, "version": "0.1.0",
+            "id": f"akbuild_{sid}",
+            "tool": {"name": TOOL_NAME, "version": "0.2.1",
                      "session_id": sid},
-            "agent": {"name": "vibesdk-think", "provider": "vibesdk",
+            "agent": {"name": "akbuild-think", "provider": "akbuild",
                       "variant": "default"},
             "context": {"platform": "win32"},
             "entries": entries,
@@ -420,7 +423,12 @@ class VibeedgeReader:
 
 
 def _default_root() -> Path:
-    """Default: the local miniflare state dir under a vibeedge checkout."""
+    """Default: the local miniflare state dir for an AK Build checkout.
+
+    The candidate folder names below are the legacy on-disk names of
+    existing checkouts. They stay so a checkout made before the rebrand is
+    still found without moving directories.
+    """
     home = Path.home()
     candidates = [
         home / "vibeedge-studio" / "vibesdk" / ".wrangler",
@@ -433,20 +441,20 @@ def _default_root() -> Path:
 
 
 def read(db_path: str, session_id: str) -> Dict:
-    """Convenience function to read one VibeEdge session."""
-    reader = VibeedgeReader(db_path)
+    """Convenience function to read one AK Build session."""
+    reader = AkbuildReader(db_path)
     try:
         doc = reader.read_session(session_id)
     finally:
         reader.disconnect()
     if not doc:
-        raise ValueError(f"VibeEdge session {session_id} not found")
+        raise ValueError(f"AK Build session {session_id} not found")
     return doc
 
 
 def list_sessions(db_path: str, limit: int = 50) -> List[Dict]:
-    """Convenience function to list VibeEdge sessions."""
-    reader = VibeedgeReader(db_path)
+    """Convenience function to list AK Build sessions."""
+    reader = AkbuildReader(db_path)
     try:
         return reader.list_sessions(limit)
     finally:

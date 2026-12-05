@@ -21,6 +21,7 @@ All notable changes to AgentSON will be documented here. AgentSON uses [Semantic
 
 - **`agentson export --tool minimax` and `list --tool minimax`** test for a MiniMax data directory (legacy `sqlite.db` or `v2/`) rather than `sqlite.db` alone.
 - **Readers open other tools' databases read-only** — both stores are WAL and owned by running applications.
+- **AK Build reader renamed to `akbuild`** — module `readers/akbuild.py`, CLI key `--tool akbuild`, class `AkbuildReader`; exported documents now use agent `akbuild-think` and provider `akbuild`. The local wrangler path and the two Durable Object namespace names are unchanged: they are identifiers in existing on-disk state, so renaming them would make those sessions unreadable.
 
 ## [0.2.1] - 2026-07-08
 

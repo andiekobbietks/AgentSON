@@ -42,9 +42,10 @@ def get_default_db_paths():
         "opencode": home / ".local" / "share" / "opencode" / "opencode.db",
         "minimax": home / ".minimax" / "sqlite.db",
         "antigravity": home / ".gemini" / "antigravity-ide" / "conversations",
-        # VibeEdge stores its chats in Cloudflare Durable Object SQLite under
-        # the local wrangler state dir, not in a single database file.
-        "vibeedge": home / "vibeedge-studio" / "vibesdk" / ".wrangler",
+        # AK Build stores its chats in Cloudflare Durable Object SQLite under
+        # the local wrangler state dir, not in a single database file. The
+        # path keeps its legacy folder names so existing checkouts are found.
+        "akbuild": home / "vibeedge-studio" / "vibesdk" / ".wrangler",
         "cursor": home / "AppData" / "Roaming" / "Cursor" / "User" / "globalStorage" / "state.vscdb",
         "cline": home / "AppData" / "Roaming" / "Code" / "User" / "globalStorage" / "saoudrizwan.claude-dev",
         "aider": Path.cwd(),
@@ -362,15 +363,15 @@ def cmd_export(args):
             with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False, default=str)
             print(f"Exported to {output_path}")
-    elif args.tool == "vibeedge":
-        from readers.vibeedge import VibeedgeReader
+    elif args.tool == "akbuild":
+        from readers.akbuild import AkbuildReader
 
-        root = args.input or db_paths["vibeedge"]
+        root = args.input or db_paths["akbuild"]
         if not Path(root).exists():
-            print(f"Error: VibeEdge wrangler state not found at {root}", file=sys.stderr)
+            print(f"Error: AK Build wrangler state not found at {root}", file=sys.stderr)
             sys.exit(1)
 
-        reader = VibeedgeReader(root)
+        reader = AkbuildReader(root)
         try:
             # Create the output dir up front: the other branches assume it
             # exists and fail with FileNotFoundError on a fresh path.
@@ -378,7 +379,7 @@ def cmd_export(args):
             if args.all:
                 sessions = reader.list_sessions()
                 if not sessions:
-                    print("No VibeEdge sessions found", file=sys.stderr)
+                    print("No AK Build sessions found", file=sys.stderr)
                     sys.exit(1)
                 for session in sessions:
                     sid = session["id"]
@@ -387,7 +388,7 @@ def cmd_export(args):
                     data = reader.read_session(sid)
                     if data:
                         output_path = (Path(args.output) /
-                                       f"vibeedge_{sid}.agentson")
+                                       f"akbuild_{sid}.agentson")
                         with open(output_path, "w", encoding="utf-8") as f:
                             json.dump(data, f, indent=2,
                                       ensure_ascii=False, default=str)
@@ -403,7 +404,7 @@ def cmd_export(args):
                           file=sys.stderr)
                     sys.exit(1)
                 output_path = (Path(args.output) /
-                               f"vibeedge_{args.session}.agentson")
+                               f"akbuild_{args.session}.agentson")
                 with open(output_path, "w", encoding="utf-8") as f:
                     json.dump(data, f, indent=2, ensure_ascii=False,
                               default=str)
@@ -501,14 +502,14 @@ def cmd_list(args):
 
         reader = ClaudeCodeReader()
         sessions = reader.list_sessions()
-    elif args.tool == "vibeedge":
-        from readers.vibeedge import VibeedgeReader
+    elif args.tool == "akbuild":
+        from readers.akbuild import AkbuildReader
 
-        root = args.input or db_paths["vibeedge"]
+        root = args.input or db_paths["akbuild"]
         if not Path(root).exists():
-            print(f"Error: VibeEdge wrangler state not found at {root}", file=sys.stderr)
+            print(f"Error: AK Build wrangler state not found at {root}", file=sys.stderr)
             sys.exit(1)
-        reader = VibeedgeReader(root)
+        reader = AkbuildReader(root)
         try:
             sessions = reader.list_sessions(args.limit)
         finally:
@@ -533,7 +534,7 @@ def cmd_list(args):
             print(f"Project: {s.get('project_hash', 'N/A')}")
             print(f"Path:    {s.get('fullPath', s.get('project_path', 'N/A'))}")
             print(f"Msgs:    {s.get('messageCount', 'N/A')}")
-        elif args.tool == "vibeedge":
+        elif args.tool == "akbuild":
             print(f"ID:      {s['id']}")
             print(f"Backend: {s.get('backend', 'N/A')}")
             print(f"Msgs:    {s.get('messages', 'N/A')}")
@@ -1073,7 +1074,7 @@ TOPICS:
     
     # export command
     export_parser = subparsers.add_parser("export", help="Export sessions to AgentSON format")
-    export_parser.add_argument("--tool", required=True, choices=["opencode", "minimax", "antigravity", "chrome-devtools", "libre", "claude-code", "vibeedge", "gemini", "cursor", "cline", "aider"])
+    export_parser.add_argument("--tool", required=True, choices=["opencode", "minimax", "antigravity", "chrome-devtools", "libre", "claude-code", "akbuild", "gemini", "cursor", "cline", "aider"])
     export_parser.add_argument("--session", help="Session ID to export")
     export_parser.add_argument("--all", action="store_true", help="Export all sessions")
     export_parser.add_argument("--output", default=".", help="Output directory")
@@ -1088,11 +1089,11 @@ TOPICS:
     
     # list command
     list_parser = subparsers.add_parser("list", help="List available sessions")
-    list_parser.add_argument("--tool", required=True, choices=["opencode", "minimax", "antigravity", "claude-code", "vibeedge", "gemini", "cursor", "cline", "aider"])
+    list_parser.add_argument("--tool", required=True, choices=["opencode", "minimax", "antigravity", "claude-code", "akbuild", "gemini", "cursor", "cline", "aider"])
     list_parser.add_argument("--limit", type=int, default=50, help="Max sessions to list")
-    # cmd_list reads args.input for chrome-devtools and vibeedge; without this
+    # cmd_list reads args.input for chrome-devtools and akbuild; without this
     # flag the attribute was missing and those branches raised AttributeError.
-    list_parser.add_argument("--input", help="Input directory (chrome-devtools exports, vibeedge wrangler state)")
+    list_parser.add_argument("--input", help="Input directory (chrome-devtools exports, akbuild wrangler state)")
     
     # search command
     search_parser = subparsers.add_parser("search", help="Search AgentSON files")

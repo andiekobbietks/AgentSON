@@ -100,12 +100,12 @@ Never phones home. The licence file is written by `platform license --dev` for l
 
 ## 6. File paths (all verified this session)
 
-- Source: `C:\Users\Admin\vibeedge-studio\AgentSON\cli/signing.py`
-- Source: `C:\Users\Admin\vibeedge-studio\AgentSON\cli/main.py`
-- Source: `C:\Users\Admin\vibeedge-studio\AgentSON\agentson_platform/structure.py`
-- Source: `C:\Users\Admin\vibeedge-studio\AgentSON\agentson_platform/netdoctor.py`
-- Source: `C:\Users\Admin\vibeedge-studio\AgentSON\agentson_platform/server.py`
-- Source: `C:\Users\Admin\vibeedge-studio\AgentSON\readers/gemini.py`
+- Source: `cli/signing.py`
+- Source: `cli/main.py`
+- Source: `agentson_platform/structure.py`
+- Source: `agentson_platform/netdoctor.py`
+- Source: `agentson_platform/server.py`
+- Source: `readers/gemini.py`
 - Dev licence: `C:\Users\Admin\.agentson\platform-license.json`
 - Evidence ingested: `C:\Users\Admin\.agentson\platform\evidence\evidence_20261021_220000.json`
 - Real scan report: `C:\Users\Admin\AppData\Local\Temp\opencode\platform_full\scan-20261021-161148\report.json`
