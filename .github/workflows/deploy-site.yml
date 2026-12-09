@@ -43,6 +43,8 @@ jobs:
         run: |
           mkdir -p site/public/docs/viewer
           cp docs/viewer/index.html site/public/docs/viewer/index.html
+          mkdir -p site/public/shared
+          cp shared/design-tokens.css site/public/shared/design-tokens.css
       - name: Build Astro site
         working-directory: site
         run: npm run build
@@ -82,6 +84,25 @@ jobs:
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
           if (overflow) throw new Error('Mobile viewport has horizontal overflow');
           console.log(JSON.stringify({ cssResponses, styles, mobileHorizontalOverflow: overflow }, null, 2));
+          const viewerCssResponses = [];
+          const viewerPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+          viewerPage.on('response', response => {
+            if (response.url().includes('/shared/design-tokens.css')) viewerCssResponses.push({ status: response.status(), url: response.url() });
+          });
+          await viewerPage.goto('http://127.0.0.1:4321/AgentSON/docs/viewer/', { waitUntil: 'networkidle' });
+          await viewerPage.screenshot({ path: 'agentson-viewer-desktop.png', fullPage: true });
+          const viewerStyles = await viewerPage.locator('body').evaluate(el => ({
+            background: getComputedStyle(el).backgroundColor,
+            color: getComputedStyle(el).color,
+            font: getComputedStyle(el).fontFamily
+          }));
+          if (!viewerCssResponses.some(item => item.status === 200)) throw new Error('Viewer design-tokens.css did not load: ' + JSON.stringify(viewerCssResponses));
+          if (viewerStyles.background === 'rgba(0, 0, 0, 0)' || viewerStyles.background === 'rgb(255, 255, 255)') throw new Error('Viewer is not using the dark design system: ' + JSON.stringify(viewerStyles));
+          await viewerPage.setViewportSize({ width: 390, height: 844 });
+          await viewerPage.screenshot({ path: 'agentson-viewer-mobile.png', fullPage: true });
+          const viewerOverflow = await viewerPage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+          if (viewerOverflow) throw new Error('Viewer mobile viewport has horizontal overflow');
+          console.log(JSON.stringify({ homepage: { cssResponses, styles, mobileHorizontalOverflow: overflow }, viewer: { cssResponses: viewerCssResponses, styles: viewerStyles, mobileHorizontalOverflow: viewerOverflow } }, null, 2));
           await browser.close();
           NODE
       - name: Upload visual verification screenshots
@@ -92,6 +113,8 @@ jobs:
           path: |
             site/agentson-desktop.png
             site/agentson-mobile.png
+            site/agentson-viewer-desktop.png
+            site/agentson-viewer-mobile.png
           if-no-files-found: warn
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
