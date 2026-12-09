@@ -35,10 +35,10 @@ const base = import.meta.env.BASE_URL;
         </span>
         AgentSON
       </a>
-      <button class="nav-toggle" aria-label="Toggle navigation" id="navToggle">
+      <button class="nav-toggle" aria-label="Toggle navigation" aria-controls="primary-navigation" aria-expanded="false" id="navToggle" type="button">
         <span></span><span></span><span></span>
       </button>
-      <ul class="nav-links">
+      <ul class="nav-links" id="primary-navigation">
         <li><a href={base} class="nav-link">Home</a></li>
         <li><a href={`${base}stack/`} class="nav-link">The Stack</a></li>
         <li><a href={`${base}protocols/`} class="nav-link">Protocols</a></li>
@@ -78,7 +78,15 @@ const base = import.meta.env.BASE_URL;
 
   <script>
     document.getElementById('navToggle')?.addEventListener('click', () => {
-      document.querySelector('.nav-links')?.classList.toggle('open');
+      const menu = document.querySelector('.nav-links');
+      const isOpen = menu?.classList.toggle('open') ?? false;
+      document.getElementById('navToggle')?.setAttribute('aria-expanded', String(isOpen));
+    });
+    document.querySelectorAll('.nav-links a').forEach((link) => {
+      link.addEventListener('click', () => {
+        document.querySelector('.nav-links')?.classList.remove('open');
+        document.getElementById('navToggle')?.setAttribute('aria-expanded', 'false');
+      });
     });
   </script>
 </body>
