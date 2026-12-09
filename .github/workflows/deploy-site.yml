@@ -7,6 +7,12 @@ on:
       - "site/**"
       - "docs/viewer/**"
       - ".github/workflows/deploy-site.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "site/**"
+      - "docs/viewer/**"
+      - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +30,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -44,6 +52,7 @@ jobs:
           path: site/dist
 
   deploy:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
