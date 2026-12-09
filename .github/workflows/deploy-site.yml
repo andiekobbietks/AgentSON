@@ -46,6 +46,53 @@ jobs:
       - name: Build Astro site
         working-directory: site
         run: npm run build
+      - name: Install Chromium for visual verification
+        working-directory: site
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Screenshot and verify the built site
+        working-directory: site
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/astro-preview.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4321/AgentSON/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4321/AgentSON/ > /dev/null || { cat /tmp/astro-preview.log; exit 1; }
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 1 });
+          const cssResponses = [];
+          page.on('response', response => {
+            if (response.url().includes('design-tokens.css')) cssResponses.push({ status: response.status(), url: response.url() });
+          });
+          await page.goto('http://127.0.0.1:4321/AgentSON/', { waitUntil: 'networkidle' });
+          await page.screenshot({ path: 'agentson-desktop.png', fullPage: true });
+          const styles = await page.locator('body').evaluate(el => ({
+            background: getComputedStyle(el).backgroundColor,
+            color: getComputedStyle(el).color,
+            font: getComputedStyle(el).fontFamily
+          }));
+          if (!cssResponses.some(item => item.status === 200)) throw new Error('design-tokens.css did not load: ' + JSON.stringify(cssResponses));
+          if (styles.background !== 'rgb(15, 15, 15)') throw new Error('Expected styled dark background, got ' + styles.background);
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.screenshot({ path: 'agentson-mobile.png', fullPage: true });
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+          if (overflow) throw new Error('Mobile viewport has horizontal overflow');
+          console.log(JSON.stringify({ cssResponses, styles, mobileHorizontalOverflow: overflow }, null, 2));
+          await browser.close();
+          NODE
+      - name: Upload visual verification screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentson-site-screenshots
+          path: |
+            site/agentson-desktop.png
+            site/agentson-mobile.png
+          if-no-files-found: warn
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
