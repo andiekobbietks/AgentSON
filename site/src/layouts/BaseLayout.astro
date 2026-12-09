@@ -4,6 +4,7 @@ export interface Props {
   description?: string;
 }
 const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL;
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -17,14 +18,14 @@ const { title, description } = Astro.props;
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/design-tokens.css">
+  <link rel="stylesheet" href={`${base}design-tokens.css`}>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <nav class="nav" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
-      <a href="/" class="nav-brand">
+      <a href={base} class="nav-brand">
         <span class="nav-logo">
           <span class="nav-logo-dot" style="background:var(--blue)"></span>
           <span class="nav-logo-dot" style="background:var(--green)"></span>
@@ -38,13 +39,13 @@ const { title, description } = Astro.props;
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-links">
-        <li><a href="/" class="nav-link">Home</a></li>
-        <li><a href="/stack" class="nav-link">The Stack</a></li>
-        <li><a href="/protocols" class="nav-link">Protocols</a></li>
-        <li><a href="/adapter" class="nav-link">Adapters</a></li>
-        <li><a href="/distribute" class="nav-link">Distribution</a></li>
-        <li><a href="/canonicalisation" class="nav-link">Canonicalisation</a></li>
-        <li><a href="/docs/viewer/" class="nav-cta">Viewer</a></li>
+        <li><a href={base} class="nav-link">Home</a></li>
+        <li><a href={`${base}stack/`} class="nav-link">The Stack</a></li>
+        <li><a href={`${base}protocols/`} class="nav-link">Protocols</a></li>
+        <li><a href={`${base}adapter/`} class="nav-link">Adapters</a></li>
+        <li><a href={`${base}distribute/`} class="nav-link">Distribution</a></li>
+        <li><a href={`${base}canonicalisation/`} class="nav-link">Canonicalisation</a></li>
+        <li><a href={`${base}docs/viewer/`} class="nav-cta">Viewer</a></li>
       </ul>
     </div>
   </nav>
@@ -55,7 +56,7 @@ const { title, description } = Astro.props;
 
   <footer class="footer" role="contentinfo">
     <div class="footer-inner">
-      <a href="/" class="footer-brand">
+      <a href={base} class="footer-brand">
         <span class="nav-logo">
           <span class="nav-logo-dot" style="background:var(--blue)"></span>
           <span class="nav-logo-dot" style="background:var(--green)"></span>
@@ -66,13 +67,13 @@ const { title, description } = Astro.props;
         AgentSON
       </a>
       <ul class="footer-links">
-        <li><a href="/">Home</a></li>
-        <li><a href="/stack">Stack</a></li>
-        <li><a href="/protocols">Protocols</a></li>
+        <li><a href={base}>Home</a></li>
+        <li><a href={`${base}stack/`}>Stack</a></li>
+        <li><a href={`${base}protocols/`}>Protocols</a></li>
         <li><a href="https://github.com/andiekobbietks/AgentSON">GitHub</a></li>
       </ul>
     </div>
-    <div class="footer-copy text-center">&copy; 2026 Andrea Enning (AndieKobbieTech). AgentSON — Open source under MIT.</div>
+    <div class="footer-copy text-center">&copy; 2026 AndieKobbieTech. AgentSON — Open source under MIT.</div>
   </footer>
 
   <script>

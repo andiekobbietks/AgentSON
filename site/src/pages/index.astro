@@ -15,10 +15,44 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         Canonicalise every agent trace into one portable format. Export to any tool. Distribute via any registry.
       </p>
       <div class="hero-actions">
-        <a href="/stack" class="btn btn-primary">Explore the Stack</a>
-        <a href="/docs/viewer/" class="btn btn-secondary">Launch Viewer</a>
+        <a href={`${import.meta.env.BASE_URL}stack/`} class="btn btn-primary">Explore the Stack</a>
+        <a href={`${import.meta.env.BASE_URL}docs/viewer/`} class="btn btn-secondary">Launch Viewer</a>
         <a href="https://github.com/andiekobbietks/AgentSON" class="btn btn-secondary">GitHub</a>
       </div>
+    </div>
+  </section>
+
+
+  <section class="section" id="medlog" style="background:linear-gradient(135deg,rgba(91,158,246,.13),rgba(192,132,252,.10),rgba(251,146,60,.10));border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="hero-eyebrow">Interoperability research · Healthcare AI</div>
+      <h2 class="section-title">MedLog × AgentSON: an interoperability architecture</h2>
+      <p class="section-subtitle">Two complementary observability layers for complex healthcare AI. AgentSON records portable agent-execution provenance; MedLog records medical-AI interactions in clinical workflows and what follows.</p>
+      <div class="callout callout-orange"><div><strong>AgentSON records how the agent executed. MedLog records how medical AI interacted with the clinical workflow and what followed.</strong><br><span class="text-muted">Together, they point towards more inspectable workflows spanning models, tools, devices and human decisions.</span></div></div>
+      <div class="grid-3">
+        <div class="card" style="border-top:3px solid var(--blue);"><h3 class="text-blue">Clinical context</h3><p>EHRs, connected devices, laboratory data, patient-generated observations and care teams.</p></div>
+        <div class="card" style="border-top:3px solid var(--green);"><h3 class="text-green">AI and agent execution</h3><p>Medical models, retrieval, tools, agents, observations, actions and outputs.</p></div>
+        <div class="card" style="border-top:3px solid var(--purple);"><h3 class="text-purple">Interoperability bridge</h3><p>Potential event correlation, explicit field mapping, provenance, privacy controls and conformance checks.</p></div>
+      </div>
+      <p class="text-muted" style="margin-top:var(--space-md);">This is a proposed architecture, not an implemented AgentSON–MedLog adapter, MedLog endorsement or clinically validated deployment.</p>
+      <p><a href="https://github.com/andiekobbietks/MedLog">MedLog research repository</a> · <a href="https://www.kaggle.com/competitions/med-gemma-impact-challenge/writeups/new-writeup-1771522062957">ClinicDx MedGemma Impact Challenge write-up</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="libre-cgm">
+    <div class="container">
+      <div class="hero-eyebrow">Project origin · Device-data provenance</div>
+      <h2 class="section-title">The healthcare connection began with FreeStyle Libre 2</h2>
+      <p class="section-subtitle">AgentSON's healthcare thread predates the MedLog comparison. Early project work explored reading continuous glucose-monitoring exports, processing timestamped readings with Python and preserving their provenance as structured observations.</p>
+      <div class="grid-4">
+        <div class="card"><h3 class="text-blue">01 · Device data</h3><p>Extract supported Libre 2 sensor-history exports and CSV readings.</p></div>
+        <div class="card"><h3 class="text-green">02 · Python</h3><p>Parse timestamps, reading types, values, units and source context.</p></div>
+        <div class="card"><h3 class="text-orange">03 · AgentSON</h3><p>Represent observations in the portable session format, retaining provenance.</p></div>
+        <div class="card"><h3 class="text-purple">04 · Time series</h3><p>Export timestamped data for downstream analysis and experimentation.</p></div>
+      </div>
+      <div class="callout callout-green"><div><strong>The connection:</strong> a device reading may pass through scripts, analytics, AI prompts, tools and clinical workflows. Inspectability means understanding where it came from, how it changed, what used it and what happened afterwards.</div></div>
+      <p><a href="https://github.com/andiekobbietks/AgentSON/commit/d5d0e85bf28153899e5db482b9f8a69375e7e27e">Original Libre / diabetes-monitoring history</a> · <a href="https://github.com/andiekobbietks/AgentSON/commit/029b99af270f1261892a5bcfb9a0ed15454fb10a">Libre reader conformance work</a> · <a href="https://github.com/andiekobbietks/AgentSON/commit/5d14c6854a9c33684357483c982e517f692a913e">Time-series export work</a> · <a href="https://github.com/andiekobbietks/AgentSON/blob/master/readers/libre.py">Libre reader source</a></p>
+      <p class="text-muted">This documents data ingestion and provenance, not a medical device, diagnostic system or treatment recommendation. Public demonstrations should use synthetic data.</p>
     </div>
   </section>
 
