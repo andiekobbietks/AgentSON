@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://andiekobbietks.github.io/AgentSON',
-  base: '/',
+  base: '/AgentSON',
   outDir: './dist',
   build: {
     format: 'directory',
