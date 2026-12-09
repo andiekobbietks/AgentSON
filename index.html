@@ -52,6 +52,21 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:.9rem}
 <p class="muted">This is a proposed architecture, not an implemented AgentSON–MedLog adapter, a MedLog endorsement, or a clinically validated deployment. Any future bridge must distinguish machine-generated outputs, human decisions and verified outcomes, and enforce appropriate privacy and governance controls.</p>
 <p><a href="https://github.com/andiekobbietks/MedLog">MedLog research repository</a> · <a href="https://github.com/andiekobbietks/AgentSON">AgentSON source and implementation</a> · <a href="https://www.kaggle.com/competitions/med-gemma-impact-challenge/writeups/new-writeup-1771522062957">ClinicDx MedGemma Impact Challenge write-up</a></p>
 </section>
+<section id="libre-cgm">
+<p class="kicker">Project origin · Healthcare data provenance</p>
+<h2>Where the healthcare connection began: FreeStyle Libre 2 and CGM</h2>
+<p>The AgentSON–MedLog connection did not begin as a reaction to the MedLog publication. In July 2026, AgentSON's early project history already documented practical work with FreeStyle Libre 2 continuous glucose-monitoring data: reading sensor-history exports, processing timestamped readings with Python, and representing those observations in a portable record.</p>
+<div class="grid">
+<div class="card"><h3 class="blue">01 · Device data</h3><p>Read a supported Libre 2 USB export and extract timestamped sensor-history rows from CSV.</p></div>
+<div class="card"><h3 class="green">02 · Python processing</h3><p>Parse readings, preserve CGM-versus-scan type and source, and derive documented summary measures such as time in range and low/high proportions.</p></div>
+<div class="card"><h3 class="purple">03 · AgentSON observations</h3><p>Represent readings as v1.2 observation entries, retaining value, unit, timestamp, source and local-time basis.</p></div>
+<div class="card"><h3 class="amber">04 · Time-series export</h3><p>Export timestamped numeric observations as CSV or JSONL for downstream analysis and time-series experimentation.</p></div>
+</div>
+<div class="callout"><strong>This is the practical bridge to the MedLog question.</strong><br><span class="muted">A device reading can move through scripts, analytics, AI prompts, tools and clinical workflows. Inspectability requires preserving what the information was, where it came from, how it changed and what happened afterwards.</span></div>
+<p><strong>AgentSON</strong> can preserve the supported agent execution path around data processing and AI interactions. <strong>MedLog</strong> addresses the medical-AI interaction in its clinical workflow and what follows. A future adapter could correlate those views; it is not yet implemented or clinically validated.</p>
+<p>Related source history: <a href="https://github.com/andiekobbietks/AgentSON/commit/d5d0e85bf28153899e5db482b9f8a69375e7e27e">AgentSON v0.1 origin: Libre reader and diabetes-monitoring work</a> · <a href="https://github.com/andiekobbietks/AgentSON/commit/029b99af270f1261892a5bcfb9a0ed15454fb10a">Libre reader v1.2 conformance</a> · <a href="https://github.com/andiekobbietks/AgentSON/commit/5d14c6854a9c33684357483c982e517f692a913e">Time-series export work</a> · <a href="https://github.com/andiekobbietks/AgentSON/blob/master/readers/libre.py">Current Libre reader</a> · <a href="https://github.com/andiekobbietks/AgentSON/blob/master/README.md#healthcare-data-provenance-the-libre-cgm-work-and-the-medlog-connection">Full origin story in README</a></p>
+<p class="muted">The reader is a data-ingestion and provenance component, not a medical device or clinical decision system. Public examples should use synthetic data; real health data requires appropriate consent, access, retention and security controls.</p>
+</section>
 <section><h2>The problem</h2><p>AI-agent runtimes produce valuable prompts, actions, tool results and outcomes, but store them in different formats and systems. Moving between tools or reconstructing an execution can be difficult when records are incomplete, proprietary or difficult to export.</p></section>
 <section><h2>The approach</h2><div class="grid">
 <div class="card"><h3>Portable records</h3><p>A versioned representation that can be stored, inspected and exchanged independently of the source runtime.</p></div>
