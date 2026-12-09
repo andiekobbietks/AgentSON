@@ -6,16 +6,16 @@
 <meta name="description" content="AgentSON is an open interchange format for portable AI-agent execution records.">
 <title>AgentSON | Portable agent execution records</title>
 <style>
-:root{color-scheme:dark;--bg:#11120f;--panel:#1a1c18;--text:#f1f1e9;--muted:#aaa99e;--accent:#ffb000;--line:#34362e}
+:root{color-scheme:dark;--bg:#0a0a08;--panel:#141410;--text:#e8e0c8;--muted:#b8ad8d;--line:#343426;--blue:#5b9ef6;--green:#a0d060;--amber:#ffb000;--red:#e05040;--purple:#a070d0;--accent:var(--amber)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
 main{width:min(980px,calc(100% - 40px));margin:auto}header{padding:76px 0 48px;border-bottom:1px solid var(--line)}
 h1{font-size:clamp(2.8rem,8vw,5rem);line-height:1;margin:0 0 20px;letter-spacing:-.06em}h1 span{color:var(--accent)}
 .lead{max-width:720px;font-size:1.25rem;color:var(--muted)}
-nav{display:flex;flex-wrap:wrap;gap:18px;margin-top:28px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+nav{display:flex;flex-wrap:wrap;gap:18px;margin-top:28px}a{color:var(--blue);text-decoration:none;transition:color .18s}a:hover{color:var(--amber);text-decoration:underline}
 nav a{display:inline-block;border:1px solid var(--line);padding:9px 14px;border-radius:8px}
 section{padding:38px 0;border-bottom:1px solid var(--line)}h2{font-size:1.65rem;margin:0 0 12px}p{max-width:780px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:22px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}.card h3{margin:0 0 8px;color:var(--accent)}.card p{margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}.card h3{margin:0 0 8px;color:var(--text)}.blue{color:var(--blue)!important}.green{color:var(--green)!important}.amber{color:var(--amber)!important}.red{color:var(--red)!important}.purple{color:var(--purple)!important}.architecture{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:22px 0}.layer{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--amber);border-radius:12px;padding:16px}.layer:nth-child(1){border-top-color:var(--blue)}.layer:nth-child(2){border-top-color:var(--green)}.layer:nth-child(3){border-top-color:var(--purple)}.layer:nth-child(4){border-top-color:var(--amber)}.layer:nth-child(5){border-top-color:var(--red)}.layer h3{margin:0 0 8px;font-size:1rem}.layer p{margin:0;font-size:.9rem}.callout{border-left:3px solid var(--amber);padding:14px 18px;background:var(--panel);border-radius:0 10px 10px 0;margin:20px 0}.callout strong{color:var(--text)}.kicker{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-weight:700}.card p{margin:0}
 pre{overflow:auto;background:#080907;border:1px solid var(--line);border-radius:10px;padding:18px;color:#e7e7dc}
 .notice{border-left:3px solid var(--accent);padding:10px 16px;background:var(--panel);color:var(--muted)}
 footer{padding:30px 0 50px;color:var(--muted);font-size:.9rem}
@@ -32,6 +32,26 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:.9rem}
 <a href="https://pypi.org/project/agentson/">Python package</a>
 </nav>
 </header>
+<section id="medlog">
+<p class="kicker">Interoperability research · AgentSON × MedLog</p>
+<h2>MedLog × AgentSON: an interoperability architecture</h2>
+<p>Two complementary observability layers for complex healthcare AI. AgentSON focuses on portable execution provenance; MedLog focuses on medical-AI interactions in their clinical workflow and what follows.</p>
+<div class="callout"><strong>“AgentSON records how the agent executed. MedLog records how medical AI interacted with the clinical workflow and what followed.”</strong><br><span class="muted">The bigger opportunity is to connect technical execution evidence with clinical context, downstream outcomes and human decisions.</span></div>
+<div class="architecture" aria-label="Proposed MedLog and AgentSON interoperability architecture">
+<div class="layer"><h3 class="blue">01 · Clinical context</h3><p>EHRs, OpenMRS, connected devices, laboratory data and care teams.</p></div>
+<div class="layer"><h3 class="green">02 · AI producers</h3><p>MedGemma and other medical models, agent frameworks, retrieval and clinical tools.</p></div>
+<div class="layer"><h3 class="purple">03 · AgentSON</h3><p>Portable execution records: supported runtime events, tool interactions, observations, actions and outputs.</p></div>
+<div class="layer"><h3 class="amber">04 · Interoperability bridge</h3><p>Explicit field mapping, event correlation, provenance, privacy controls and conformance validation.</p></div>
+<div class="layer"><h3 class="red">05 · MedLog</h3><p>Medical-AI event context: model, user, target, inputs, artifacts, outputs, outcomes and feedback.</p></div>
+</div>
+<div class="grid">
+<div class="card"><h3 class="green">Execution provenance</h3><p>Reconstruct what a supported agent and its tools did, while preserving source context and transformations.</p></div>
+<div class="card"><h3 class="blue">Clinical workflow observability</h3><p>Understand how medical AI was used in a care-related workflow and connect interactions to human review and later outcomes.</p></div>
+<div class="card"><h3 class="purple">Why the intersection matters</h3><p>Multi-model workflows can span device observations, EHR retrieval, OCR, model inference, tool calls, clinician decisions and later outcomes.</p></div>
+</div>
+<p class="muted">This is a proposed architecture, not an implemented AgentSON–MedLog adapter, a MedLog endorsement, or a clinically validated deployment. Any future bridge must distinguish machine-generated outputs, human decisions and verified outcomes, and enforce appropriate privacy and governance controls.</p>
+<p><a href="https://github.com/andiekobbietks/MedLog">MedLog research repository</a> · <a href="https://github.com/andiekobbietks/AgentSON">AgentSON source and implementation</a> · <a href="https://www.kaggle.com/competitions/med-gemma-impact-challenge/writeups/new-writeup-1771522062957">ClinicDx MedGemma Impact Challenge write-up</a></p>
+</section>
 <section><h2>The problem</h2><p>AI-agent runtimes produce valuable prompts, actions, tool results and outcomes, but store them in different formats and systems. Moving between tools or reconstructing an execution can be difficult when records are incomplete, proprietary or difficult to export.</p></section>
 <section><h2>The approach</h2><div class="grid">
 <div class="card"><h3>Portable records</h3><p>A versioned representation that can be stored, inspected and exchanged independently of the source runtime.</p></div>
