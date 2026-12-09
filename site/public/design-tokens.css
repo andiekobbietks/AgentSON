@@ -7,6 +7,7 @@
   --green-bg:   rgba(52, 211, 153, 0.12);
   --green-border: rgba(52, 211, 153, 0.30);
   --orange:     #fb923c;
+  --amber:      var(--orange);
   --orange-bg:  rgba(251, 146, 60, 0.12);
   --orange-border: rgba(251, 146, 60, 0.30);
   --red:        #f87171;
