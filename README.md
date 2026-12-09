@@ -41,6 +41,45 @@ My aim is to provide a portable, structured way to preserve that history. I want
 
 There is also a wider data-governance context. GDPR Article 20 provides a right to data portability in defined circumstances, and the EU AI Act establishes transparency and record-keeping obligations for certain AI systems. I see AgentSON as an open technical format that may support relevant workflows, not as a legal-compliance mechanism or a substitute for the obligations of controllers, providers or deployers.
 
+## Healthcare data provenance: the Libre CGM work and the MedLog connection
+
+The healthcare thread in AgentSON did not begin as a retrospective comparison with MedLog. It was already part of the project's early practical work in July 2026, when I explored how continuous glucose-monitoring data could be read, structured, analysed and retained with its provenance.
+
+### From FreeStyle Libre 2 data to structured records
+
+The original work documented a workflow for reading a FreeStyle Libre 2 reader over USB, extracting its sensor-history CSV with Python tooling, and processing the resulting timestamped glucose readings. The initial v0.1 repository history includes the Libre reader, a sensor-reading procedure and diabetes-monitoring user stories. Those historical commits are preserved as project provenance:
+
+- [AgentSON v0.1 origin commit (5 July 2026): Libre reader, SOP and diabetes-monitoring work](https://github.com/andiekobbietks/AgentSON/commit/d5d0e85bf28153899e5db482b9f8a69375e7e27e)
+- [Libre reader and v1.2 conformance work](https://github.com/andiekobbietks/AgentSON/commit/029b99af270f1261892a5bcfb9a0ed15454fb10a)
+- [Libre time-series export and related follow-on work](https://github.com/andiekobbietks/AgentSON/commit/5d14c6854a9c33684357483c982e517f692a913e)
+- [Current Libre CSV reader](readers/libre.py)
+
+The Python reader turns supported Libre CSV rows into AgentSON v1.2 `observation` entries. It preserves the reading timestamp, value and unit, distinguishes CGM readings from scans, records the source and retains the original local timestamp basis instead of silently treating a timezone-naive timestamp as UTC. It also derives summary measures such as average, minimum and maximum glucose, time in range, and low/high proportions using the reader's documented thresholds.
+
+The follow-on work added a time-series export path that extracts timestamped numeric observations into CSV or JSONL for downstream time-series experimentation, including workflows involving GlucoFM and Chronos. The important architectural point is not that AgentSON is a glucose-monitoring product or a clinical decision system. It is that device-derived observations can be represented alongside the agent session and its processing steps, with the source, transformation and timestamp context retained.
+
+### Why this connects to MedLog
+
+This practical CGM work exposed a broader question: a reading does not stop being sensitive when it moves from a device export into a Python script, an analytics pipeline, an AI prompt, a training dataset or another service. To understand a consequential AI interaction, it matters which information was supplied, how it was transformed, what the model and tools did with it, who reviewed the result, and what happened afterwards.
+
+That is where the MedLog research creates a meaningful point of convergence:
+
+- **AgentSON** records the technical execution path: supported agent events, observations, tool calls, transformations and outputs.
+- **MedLog** records medical-AI interactions in their clinical workflow, including context and what follows.
+- **A future bridge** could correlate the two views, so a device observation and its provenance can be followed through agent execution and related medical-AI workflow events.
+
+This also connects with the blood-pressure and medication-adjustment scenario explored in the project's data-governance thinking: provenance, control over secondary use of sensitive information, and escalation of decisions that require clinical judgement. The common concern is not just what a model answered, but what information it used and what happened to that information afterwards.
+
+> **AgentSON records how the agent executed. MedLog records how medical AI interacted with the clinical workflow and what followed.**
+
+The relationship is an independently developed architectural convergence and an opportunity to explore interoperability. It is **not** a claim that MedLog has adopted AgentSON, that an AgentSON–MedLog adapter already exists, or that either project has clinically validated the other's implementation.
+
+### Privacy, safety and scope
+
+The historical repository contains early research artefacts and commit history. This README describes the technical work without republishing identifiable patient details or raw health readings. Do not commit real sensor exports, patient records, credentials or other sensitive health information as examples. Use synthetic data for tests and demonstrations. AgentSON's records and summaries are not medical advice, a diagnostic device, a treatment recommendation or a substitute for clinical review. Device access, data processing, consent, retention and downstream sharing require appropriate technical, clinical and legal safeguards.
+
+---
+
 ## The Problem
 
 AI-agent runtimes store execution history in different formats and systems. Export capabilities and available detail vary, making it difficult to inspect, preserve or move records between tools.
