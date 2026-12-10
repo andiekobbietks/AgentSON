@@ -44,6 +44,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
+    "behave>=1.2.6",
     "pyrefly>=0.1",
     "PyYAML>=6.0",
     "cryptography>=42.0",
