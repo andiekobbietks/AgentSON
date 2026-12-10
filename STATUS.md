@@ -1,20 +1,29 @@
 # Repository status
 
-**Updated:** 25 November 2026  
-**Active integration branch:** feat/jsonl-reader-conformance  
+**Updated:** 10 December 2026  
+**Active integration branch:** `feat/jsonl-reader-conformance`  
 **Pull request:** #62 — v1.2 JSONL reader conformance and provenance fixes
 
 ## Repository and pull-request state
 
-The repository's SOP-016 work-in-progress limit is **3 open pull requests**. The live GitHub search on 25 November 2026 returned **11 open PRs**, so the queue is over the limit. Do not create another branch or PR for this work. Continue in an existing relevant PR and reduce the queue before starting unrelated work.
+SOP-016 sets a hard limit of **3 open pull requests**. The live GitHub check on 10 December 2026 confirms exactly three open PRs: #62, #72 and #75. The queue is at the limit. Do not create another branch or PR unless the maintainer explicitly approves an exception; continue in the existing relevant PR and reduce the queue first.
 
-- **PR #62** is the integration branch for canonical v1.2 JSONL export, reader provenance/conformance, continuation, security hardening, CI/package checks and the aligned documentation set. The reviewed implementation baseline was fc80aac91ed76c9b1d0874ae4478e1a453aadec6. A subsequent sequence of commits aligns the product, architecture, wiki, HTML documentation and legacy viewer with that baseline; CI has not yet been rerun on the updated branch head.
-- **PR #60** contains the wiki mirror and Severity v1 work, but its current ADR-024 says the JSON-object envelope is canonical. That conflicts with the maintainer's explicit format decision recorded in the PR #60 conversation: v1.2 JSONL remains the canonical interchange wire format; the JSON-object envelope remains a supported materialised/document representation. ADR-024's conflicting decision is not accepted and must be revised before PR #60 can merge.
-- PR #60 also contains an OpenCode consumer implementation that has been ported into PR #62. Avoid merging duplicate consumer implementations.
-- Both #60 and #62 require a fresh mergeability check against current master; their branches have diverged from the base and are not assumed merge-ready.
-- The CodeRabbit status check being green is not equivalent to an approval or proof that all review findings are resolved. Recheck every review thread against the latest head.
+- **PR #62** is the designated integration branch for canonical v1.2 JSONL export, reader provenance/conformance, continuation, security hardening, CI/package checks and aligned documentation. It now also contains the beta-readiness plan, the six-scenario `spec_validation` Gherkin family, and MCP adapter safeguards. The final branch head requires a fresh full CI run before merge.
+- **PR #72** is the AgentSON Core product-boundary proposal. Keep it separate from implementation migration; no source code is moved by that proposal.
+- **PR #75** is the MedLog/MedGemma research documentation proposal. It must remain research-only and must not imply a working clinical integration.
+- Temporary PRs #82–#84 were closed after their non-duplicative work was consolidated into PR #62. Do not reopen them or recreate parallel branches.
+
+The CodeRabbit status check being green is not equivalent to an approval or proof that all review findings are resolved. Recheck every review thread against the latest head.
 
 See SOP-016 before starting additional work.
+
+## Beta readiness
+
+- **Release stage remains Alpha.** Beta exit criteria and the progressive delivery sequence are in [docs/release/BETA_READINESS.md](docs/release/BETA_READINESS.md).
+- The plan is written against PR #62's integration branch, not the default branch. Its changes are not released until reviewed and merged.
+- The beta minimum includes canonical format/ontology consistency, complete document and JSONL validation, the passing `spec_validation` Gherkin family, package/CI evidence, dependency boundaries, reader fidelity disclosures and release metadata consistency.
+- The branch now has the Gherkin family and MCP adapter safeguards. CI must be rerun on the final branch head after all recent commits.
+- Remaining explicit decisions include public Core versus Platform package/CLI boundaries, ADR-013's `finetune` scope, Pyrefly findings and package/changelog version alignment.
 
 ## Canonical format decision
 
