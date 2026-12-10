@@ -2,6 +2,17 @@
 
 All notable changes to AgentSON will be documented here. AgentSON uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Full-document validation** — `agentson validate` now validates single-document JSON against the complete v1.2 schema instead of checking only the presence of top-level fields and validating entries separately. This catches invalid nested tool metadata and malformed document structure.
+- **Single-entry JSONL detection** — The validator now recognises a one-line JSONL stream rather than misclassifying it as a single-document JSON file.
+
+### Tests
+
+- Added CLI-level regression tests for valid documents, invalid nested document fields, empty documents and one-entry JSONL streams.
+
 ## [0.2.1] - 2026-07-08
 
 ### Added
