@@ -11,10 +11,12 @@ This page is a public, high-level status summary. Release notes, the canonical s
 
 ## Development status
 
+- **Release stage: Alpha.** Beta is not declared. The project-specific beta exit contract is tracked in [Beta Readiness](docs/release/BETA_READINESS.md) and defined in [issue #35](https://github.com/andiekobbietks/AgentSON/issues/35).
 - Schema changes require compatibility review and tests.
 - Reader support is documented by the relevant reader and test suite.
 - Experimental capture paths are identified as experimental.
 - Planned integrations are not represented as shipped functionality.
+- A reader or collector is not an agent execution runner. AgentSON is currently positioned as an interchange and evidence-capture format, not a standalone agent execution runtime.
 
 ## Reporting issues
 
