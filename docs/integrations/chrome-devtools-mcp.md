@@ -7,6 +7,7 @@ The adapter connects to a locally launched Chrome DevTools MCP server and writes
 ## Requirements
 
 - Python 3.11 or newer for the optional `mcp-use` integration.
+- The `mcp` extra constrains both `mcp-use` and the MCP Python SDK to major version 1. This avoids the known MCP 2.x API incompatibility in this adapter.
 - Node.js and npm/npx for launching `chrome-devtools-mcp`.
 - A local Chrome/Chromium instance configured for the MCP server.
 
@@ -18,7 +19,7 @@ From an AgentSON source checkout:
 python -m pip install -e ".[mcp]"
 ```
 
-The MCP client is deliberately an optional extra. It is not installed with the default AgentSON package. The adapter never invokes pip or changes the environment to install packages automatically.
+The MCP client is deliberately an optional extra. It is not installed with the default AgentSON package. The optional dependency tree is substantial, so install it only when using this adapter. The adapter never invokes pip or changes the environment to install packages automatically. A dedicated compatibility workflow smoke-tests the optional import on Python 3.11 and 3.12.
 
 ## Run
 
