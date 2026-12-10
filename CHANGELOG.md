@@ -12,6 +12,7 @@ All notable changes to AgentSON will be documented here. AgentSON uses [Semantic
 ### Tests
 
 - Added CLI-level regression tests for valid documents, invalid nested document fields, empty documents and one-entry JSONL streams.
+- Added a six-scenario `spec_validation` Gherkin family with synthetic JSON and JSONL fixtures, executed by CI through Behave.
 
 ## [0.2.1] - 2026-07-08
 
