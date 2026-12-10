@@ -502,6 +502,63 @@ class TestCLIValidate:
             lines = [json.loads(l) for l in f.read().strip().split("\n") if l.strip()]
         assert lines[0].get("type") != "stream-meta"
 
+    def test_cli_validates_single_entry_jsonl(self, tmp_path, capsys):
+        from argparse import Namespace
+        from cli.main import cmd_validate
+
+        entry = make_entry(
+            "stream-meta", stream_id="s1", agents=[{"id": "a1"}], mode="single"
+        )
+        path = self._write_agentson(tmp_path, "single-entry.agentson", json.dumps(entry))
+
+        cmd_validate(Namespace(input=str(path)))
+
+        assert "PASS single-entry.agentson (1 entries, JSONL)" in capsys.readouterr().out
+
+    def test_cli_validates_complete_json_document(self, tmp_path, capsys):
+        from argparse import Namespace
+        from cli.main import cmd_validate
+
+        document = {
+            "id": "s1",
+            "tool": {"name": "opencode", "session_id": "runtime-session-1"},
+            "entries": [make_entry("action", tool="bash.run", agent="a1")],
+        }
+        path = self._write_agentson(tmp_path, "valid-document.agentson", json.dumps(document))
+
+        cmd_validate(Namespace(input=str(path)))
+
+        assert "PASS valid-document.agentson (1 entries, JSON)" in capsys.readouterr().out
+
+    def test_cli_rejects_invalid_nested_document_fields(self, tmp_path, capsys):
+        from argparse import Namespace
+        from cli.main import cmd_validate
+
+        document = {
+            "id": "s1",
+            "tool": {"name": "opencode"},  # session_id is required by v1.2
+            "entries": [],
+        }
+        path = self._write_agentson(tmp_path, "invalid-document.agentson", json.dumps(document))
+
+        with pytest.raises(SystemExit) as exc:
+            cmd_validate(Namespace(input=str(path)))
+
+        assert exc.value.code == 1
+        assert "tool" in capsys.readouterr().out
+
+    def test_cli_rejects_empty_document(self, tmp_path, capsys):
+        from argparse import Namespace
+        from cli.main import cmd_validate
+
+        path = self._write_agentson(tmp_path, "empty-object.agentson", "{}")
+
+        with pytest.raises(SystemExit) as exc:
+            cmd_validate(Namespace(input=str(path)))
+
+        assert exc.value.code == 1
+        assert "<root>" in capsys.readouterr().out
+
 
 # =============================================================================
 # Provenance (3 tests)
