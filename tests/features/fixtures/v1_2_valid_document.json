@@ -1,0 +1,15 @@
+{
+  "id": "fixture-session",
+  "tool": {
+    "name": "opencode",
+    "session_id": "runtime-session-1"
+  },
+  "entries": [
+    {
+      "type": "action",
+      "tool": "shell.exec",
+      "agent": "agent-1",
+      "timestamp": 1783400000000
+    }
+  ]
+}
