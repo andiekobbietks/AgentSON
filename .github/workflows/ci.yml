@@ -37,3 +37,5 @@ jobs:
           python .github/workflows/apply_adr_theme.py
       - name: Run test suite
         run: python -m pytest -q
+      - name: Run v1.2 Gherkin conformance family
+        run: python -m behave tests/features/spec_validation.feature
