@@ -1,0 +1,2 @@
+{"type":"stream-meta","schema_version":"1.2","stream_id":"fixture-stream","agents":[{"id":"agent-1"}],"mode":"single"}
+{"type":"action","agent":"agent-1","timestamp":1783400000000}
