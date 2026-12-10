@@ -1,6 +1,7 @@
 """Tests for the optional Chrome DevTools MCP adapter dependency."""
 import asyncio
 import builtins
+import os
 
 import pytest
 
@@ -30,7 +31,7 @@ def test_missing_mcp_use_fails_with_install_guidance_and_no_auto_install(
     with pytest.raises(RuntimeError, match=r"pip install.*\[mcp\]"):
         asyncio.run(adapter.connect())
 
-    assert monkeypatch.getenv("MCP_USE_ANONYMIZED_TELEMETRY") == "false"
+    assert os.environ["MCP_USE_ANONYMIZED_TELEMETRY"] == "false"
 
 
 def test_explicit_mcp_telemetry_setting_is_preserved(monkeypatch):
@@ -40,4 +41,4 @@ def test_explicit_mcp_telemetry_setting_is_preserved(monkeypatch):
     with pytest.raises(RuntimeError, match="optional 'mcp' extra"):
         mcp_adapter._load_mcp_client()
 
-    assert monkeypatch.getenv("MCP_USE_ANONYMIZED_TELEMETRY") == "true"
+    assert os.environ["MCP_USE_ANONYMIZED_TELEMETRY"] == "true"
