@@ -24,6 +24,7 @@ All notable changes to AgentSON will be documented here. AgentSON uses [Semantic
 - Add a shared JSONL serializer that normalises legacy reader documents into v1.2 event streams, validates the stream before writing, and preserves unmapped source events with explicit unknown provenance.
 - Extend the v1.2 entry schema to describe `source_payload` and `source_session` evidence-preservation fields.
 - Add regression tests for canonical export, timestamp conversion, metadata retention, unknown-event preservation and existing-stream handling.
+- Add a six-scenario `spec_validation` Gherkin family using synthetic document and JSONL fixtures; run it in the Python CI matrix.
 
 
 ### Fixed
