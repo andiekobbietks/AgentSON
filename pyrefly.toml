@@ -1,0 +1,22 @@
+# Core-scoped Pyrefly configuration.
+# This intentionally excludes tests and the standalone wiki_cheatsheet.py
+# script: the beta type-check gate covers maintained runtime/core packages.
+# The excluded files remain covered by the test suite and are not silently
+# represented as type-checked.
+project-includes = [
+    "cli/*.py",
+    "cli/**/*.py",
+    "importers/*.py",
+    "importers/**/*.py",
+    "readers/*.py",
+    "readers/**/*.py",
+    "exporters/*.py",
+    "exporters/**/*.py",
+    "stream/*.py",
+    "stream/**/*.py",
+]
+project-excludes = [
+    "tests/**",
+    "wiki_cheatsheet.py",
+]
+search-path = ["."]
