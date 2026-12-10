@@ -23,7 +23,7 @@ See SOP-016 before starting additional work.
 - The plan is written against PR #62's integration branch, not the default branch. Its changes are not released until reviewed and merged.
 - The beta minimum includes canonical format/ontology consistency, complete document and JSONL validation, the passing `spec_validation` Gherkin family, package/CI evidence, dependency boundaries, reader fidelity disclosures and release metadata consistency.
 - The branch now has the Gherkin family and MCP adapter safeguards. CI must be rerun on the final branch head after all recent commits.
-- Remaining explicit decisions include public Core versus Platform package/CLI boundaries, ADR-013's `finetune` scope, Pyrefly findings and package/changelog version alignment.
+- Remaining explicit decisions include public Core versus Platform package/CLI boundaries, ADR-013's `finetune` scope, Pyrefly findings and package/changelog version alignment. A scoped Pyrefly config and Python 3.12 CI check have now been added; the first final-head result is pending.
 
 ## Canonical format decision
 
