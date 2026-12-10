@@ -37,6 +37,14 @@ def test_missing_mcp_use_fails_with_install_guidance_and_no_auto_install(
 def test_explicit_mcp_telemetry_setting_is_preserved(monkeypatch):
     """An explicit operator setting takes precedence over the safe default."""
     monkeypatch.setenv("MCP_USE_ANONYMIZED_TELEMETRY", "true")
+    original_import = builtins.__import__
+
+    def import_without_mcp_use(name, *args, **kwargs):
+        if name == "mcp_use":
+            raise ImportError("mcp_use intentionally unavailable in this test")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_mcp_use)
 
     with pytest.raises(RuntimeError, match="optional 'mcp' extra"):
         mcp_adapter._load_mcp_client()
