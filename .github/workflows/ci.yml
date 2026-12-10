@@ -47,6 +47,10 @@ jobs:
       - name: Run v1.2 Gherkin conformance family
         run: python -m behave tests/features/spec_validation.feature
 
+      - name: Run core-scoped Pyrefly
+        if: matrix.python-version == '3.12'
+        run: pyrefly check
+
       - name: Build wheel and source distribution
         run: python -m build
 
