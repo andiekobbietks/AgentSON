@@ -44,6 +44,9 @@ jobs:
       - name: Run test suite
         run: python -m pytest -q
 
+      - name: Run v1.2 Gherkin conformance family
+        run: python -m behave tests/features/spec_validation.feature
+
       - name: Build wheel and source distribution
         run: python -m build
 
