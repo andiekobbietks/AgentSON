@@ -9,17 +9,29 @@ Usage:
 
 import asyncio
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-try:
-    from mcp_use import MCPClient
-except ImportError:
-    print("Installing mcp-use...")
-    import subprocess
-    subprocess.run([sys.executable, "-m", "pip", "install", "mcp-use"], check=True)
-    from mcp_use import MCPClient
+def _load_mcp_client():
+    """Load the experimental MCP client without changing the user's environment."""
+    # mcp-use enables anonymised telemetry by default. This adapter opts out
+    # unless the operator explicitly overrides the environment variable.
+    os.environ.setdefault("MCP_USE_ANONYMIZED_TELEMETRY", "false")
+
+    try:
+        from mcp_use import MCPClient
+    except ImportError as exc:
+        raise RuntimeError(
+            "The Chrome DevTools MCP adapter is experimental and is not part "
+            "of the packaged AgentSON core. Provision a compatible mcp-use "
+            "installation in an isolated environment as documented in "
+            "docs/integrations/chrome-devtools-mcp.md. No packages are "
+            "installed automatically."
+        ) from exc
+
+    return MCPClient
 
 
 # Chrome DevTools MCP server config
@@ -129,6 +141,7 @@ class AgentSONMCPAdapter:
     
     async def connect(self):
         """Connect to Chrome DevTools MCP server."""
+        MCPClient = _load_mcp_client()
         print("Connecting to Chrome DevTools MCP...")
         self.client = MCPClient(CHROME_MCP_CONFIG)
         await self.client.create_all_sessions()
