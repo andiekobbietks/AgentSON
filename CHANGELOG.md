@@ -41,6 +41,7 @@ All notable changes to AgentSON will be documented here. AgentSON uses [Semantic
 - Include all versioned schema JSON files in wheel and source distributions.
 - Package the CLI helper modules required by installed commands.
 - Add wheel/sdist schema-content checks and installed-wheel CLI/helper import smoke tests to CI.
+- Add a reproducible core-scoped Pyrefly configuration and a Python 3.12 CI type-check step; tests and the standalone wiki cheat sheet are explicitly excluded from this scope.
 - Run CI on feature-branch pushes as well as pull requests targeting `master`.
 - Declare PyYAML and cryptography in development dependencies; expose cryptography as the optional `signing` extra for secure evidence export.
 - Use SPDX license metadata and a current setuptools build requirement.
