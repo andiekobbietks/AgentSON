@@ -52,7 +52,11 @@ chatgpt = []  # ChatGPT importer uses only stdlib
 # The MCP adapter is experimental and requires Python 3.11+. Keep its
 # third-party runtime and transitive dependencies out of the default install.
 mcp = [
+    # mcp-use 1.x expects the MCP Python SDK 1.x API. Pin the SDK major
+    # explicitly because mcp-use's lower-bound-only dependency otherwise
+    # resolves MCP 2.x, which removed APIs used by this adapter.
     "mcp-use>=1.7.1,<2; python_version >= '3.11'",
+    "mcp>=1.24,<2; python_version >= '3.11'",
 ]
 
 [project.urls]
