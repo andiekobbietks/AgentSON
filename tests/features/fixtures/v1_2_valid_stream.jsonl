@@ -1,0 +1,3 @@
+{"type":"stream-meta","stream_id":"fixture-stream","agents":[{"id":"agent-1"}],"mode":"single"}
+{"type":"action","tool":"shell.exec","agent":"agent-1","timestamp":1783400000000}
+{"type":"observation","text":"synthetic command completed","source":"tool","timestamp":1783400000001}
