@@ -755,20 +755,24 @@ def cmd_finetune(args):
 
 
 def cmd_validate(args):
-    """Validate AgentSON file(s) against v1.2 schema."""
+    """Validate AgentSON JSON documents and JSONL streams against v1.2 schemas."""
     import glob as globmod
     from jsonschema import Draft202012Validator
-    
-    schema_path = Path(__file__).parent.parent / "spec" / "v1.2.json"
-    entries_path = Path(__file__).parent.parent / "spec" / "v1.2-entries.json"
-    
+
+    schema_dir = Path(__file__).parent.parent / "spec"
+    schema_path = schema_dir / "v1.2.json"
+    entries_path = schema_dir / "v1.2-entries.json"
+
+    with open(schema_path, "r", encoding="utf-8") as f:
+        document_schema = json.load(f)
     with open(entries_path, "r", encoding="utf-8") as f:
         entry_schema = json.load(f)
-    
+
+    document_validator = Draft202012Validator(document_schema)
     entry_validator = Draft202012Validator(entry_schema)
-    
+
     search_dir = Path(args.input)
-    
+
     if search_dir.is_file():
         files = [search_dir]
     else:
@@ -776,55 +780,56 @@ def cmd_validate(args):
         for ext in ["*.agentson", "*.AgentSON"]:
             pattern = str(search_dir / "**" / ext)
             files += [Path(p) for p in globmod.glob(pattern, recursive=True)]
-    
+
     if not files:
         print(f"No .agentson files found in {search_dir}")
         return
-    
+
     total = 0
     passed = 0
     failed = 0
     errors_by_type = {}
-    
-    def validate_entry(entry):
-        """Validate a single entry against the flattened entry schema."""
-        errors = list(entry_validator.iter_errors(entry))
-        return [e.message for e in errors]
-    
+
+    def format_error(error):
+        """Return a stable, readable JSON path and validation message."""
+        path = ".".join(str(part) for part in error.absolute_path) or "<root>"
+        return f"{path}: {error.message}"
+
     for filepath in files:
         total += 1
         try:
             with open(filepath, "r", encoding="utf-8") as f:
                 content = f.read().strip()
-            
-            lines = [l.strip() for l in content.split("\n") if l.strip()]
-            
-            # Detect format
-            is_jsonl = False
-            if len(lines) > 1:
-                try:
-                    json.loads(lines[0])
-                    json.loads(lines[1])
-                    is_jsonl = True
-                except json.JSONDecodeError:
-                    pass
-            
+
+            lines = [line.strip() for line in content.splitlines() if line.strip()]
+
+            # JSONL is a sequence of independently valid entry objects. This
+            # also recognises a one-entry stream; pretty-printed JSON documents
+            # fall through to the document validator.
+            parsed_lines = None
+            try:
+                parsed_lines = [json.loads(line) for line in lines]
+                is_jsonl = bool(parsed_lines) and all(
+                    isinstance(entry, dict) and "type" in entry
+                    for entry in parsed_lines
+                )
+            except json.JSONDecodeError:
+                is_jsonl = False
+
             if is_jsonl:
-                entries = [json.loads(l) for l in lines]
-                
+                entries = parsed_lines
                 if entries[0].get("type") != "stream-meta":
                     print(f"  WARN {filepath.name}: First entry is not stream-meta")
-                
+
                 entry_errors = []
-                for i, entry in enumerate(entries):
-                    errors = validate_entry(entry)
-                    for msg in errors:
-                        entry_errors.append((i + 1, msg))
-                
+                for index, entry in enumerate(entries):
+                    for error in entry_validator.iter_errors(entry):
+                        entry_errors.append((index + 1, format_error(error)))
+
                 if entry_errors:
                     print(f"  FAIL {filepath.name}: {len(entry_errors)} validation error(s)")
-                    for line_num, msg in entry_errors[:3]:
-                        print(f"    Entry {line_num}: {msg[:100]}")
+                    for line_num, message in entry_errors[:3]:
+                        print(f"    Entry {line_num}: {message[:160]}")
                     if len(entry_errors) > 3:
                         print(f"    ... and {len(entry_errors) - 3} more")
                     failed += 1
@@ -834,37 +839,23 @@ def cmd_validate(args):
                     passed += 1
             else:
                 data = json.loads(content)
-                
-                top_errors = []
-                for field in ["id", "tool", "entries"]:
-                    if field not in data:
-                        top_errors.append(f"Missing required field: {field}")
-                
-                if top_errors:
-                    print(f"  FAIL {filepath.name}: {'; '.join(top_errors)}")
-                    failed += 1
-                    errors_by_type["schema"] = errors_by_type.get("schema", 0) + 1
-                    continue
-                
-                entries = data.get("entries", [])
-                entry_errors = []
-                for i, entry in enumerate(entries):
-                    errors = validate_entry(entry)
-                    for msg in errors:
-                        entry_errors.append((i + 1, msg))
-                
-                if entry_errors:
-                    print(f"  FAIL {filepath.name}: {len(entry_errors)} validation error(s)")
-                    for line_num, msg in entry_errors[:3]:
-                        print(f"    Entry {line_num}: {msg[:100]}")
-                    if len(entry_errors) > 3:
-                        print(f"    ... and {len(entry_errors) - 3} more")
+                document_errors = sorted(
+                    document_validator.iter_errors(data),
+                    key=lambda error: tuple(str(part) for part in error.absolute_path),
+                )
+
+                if document_errors:
+                    print(f"  FAIL {filepath.name}: {len(document_errors)} validation error(s)")
+                    for error in document_errors[:3]:
+                        print(f"    {format_error(error)[:180]}")
+                    if len(document_errors) > 3:
+                        print(f"    ... and {len(document_errors) - 3} more")
                     failed += 1
                     errors_by_type["schema"] = errors_by_type.get("schema", 0) + 1
                 else:
-                    print(f"  PASS {filepath.name} ({len(entries)} entries, JSON)")
+                    print(f"  PASS {filepath.name} ({len(data['entries'])} entries, JSON)")
                     passed += 1
-                    
+
         except json.JSONDecodeError as e:
             print(f"  FAIL {filepath.name}: Invalid JSON — {e}")
             failed += 1
@@ -873,16 +864,14 @@ def cmd_validate(args):
             print(f"  FAIL {filepath.name}: {e}")
             failed += 1
             errors_by_type["other"] = errors_by_type.get("other", 0) + 1
-    
+
     print(f"\n{'='*60}")
     print(f"Results: {passed}/{total} passed, {failed} failed")
     if errors_by_type:
         print(f"Errors by type: {errors_by_type}")
-    
+
     if failed > 0:
         sys.exit(1)
-
-
 def cmd_search(args):
     """Search AgentSON files for a term."""
     import glob as globmod
