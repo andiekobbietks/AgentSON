@@ -35,7 +35,7 @@ The first beta of AgentSON Core is ready only when all required gates below have
 | MCP adapter | This branch removes runtime auto-install, lazy-loads the client and defaults its documented telemetry setting off; adapter remains experimental and un-packaged | Verify the separate Python 3.11/3.12 compatibility workflow; no live Chrome server conformance is claimed |
 | Public/private boundary | README and product documentation describe Core/Platform separation | Audit `agentson_platform*` and `agentson_mcp*` package inclusion and CLI exposure against the boundary decision |
 | CLI scope | `push`/`pull` are removed; `finetune` remains under the proposed ADR-013 scope discussion | Maintainer decision required on whether `finetune` remains optional or moves to a downstream extension |
-| Type checking | Pyrefly is present in development dependencies; issue #44 records historical findings | Reproduce on the final branch head, add a scoped reproducible config/command and resolve confirmed errors |
+| Type checking | This branch now adds a core-scoped `pyrefly.toml` and a Python 3.12 CI check; issue #44 records historical findings | Final type-check run is pending; reproduce current errors and resolve confirmed defects before beta |
 | Release metadata | Project metadata still declares version `0.1.0` and Alpha | Reconcile with changelog/release history before choosing a beta version; do not change the classifier early |
 
 ## Required next sequence
