@@ -294,6 +294,7 @@ See [ROADMAP.md](ROADMAP.md) for current technical priorities. Roadmap items are
 
 - [Project Charter](PROJECT_CHARTER.md) — purpose, scope, status vocabulary and continuation principles
 - [Contributing](CONTRIBUTING.md) — contribution workflow, schema changes and pull request expectations
+- [MedLog, MedGemma 2 and healthcare-data provenance](docs/research/medlog-medgemma-healthcare-interoperability.md) — research chronology, blood-pressure scenario, interoperability proposal and implementation boundaries
 - [Security Policy](SECURITY.md) — responsible vulnerability reporting
 - [Code of Conduct](CODE_OF_CONDUCT.md) — community participation expectations
 - [Support](SUPPORT.md) — where to ask questions and report problems
