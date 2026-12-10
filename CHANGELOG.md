@@ -25,9 +25,12 @@ All notable changes to AgentSON will be documented here. AgentSON uses [Semantic
 - Extend the v1.2 entry schema to describe `source_payload` and `source_session` evidence-preservation fields.
 - Add regression tests for canonical export, timestamp conversion, metadata retention, unknown-event preservation and existing-stream handling.
 - Add a six-scenario `spec_validation` Gherkin family using synthetic document and JSONL fixtures; run it in the Python CI matrix.
+- Add regression tests and a Python 3.11/3.12 compatibility workflow for the isolated experimental MCP adapter.
 
 
 ### Fixed
+
+- The experimental Chrome DevTools MCP adapter no longer installs `mcp-use` at runtime; it loads the dependency lazily, requires explicit isolated provisioning and opts out of anonymised telemetry unless the operator overrides the setting.
 
 - `agentson validate` now distinguishes a one-event JSONL stream from a session document, validates JSONL events against the flattened v1.2 event schema, validates document files against the complete v1.2 schema, checks declared formats, and returns a failing exit status for invalid input or empty directories.
 - `agentson export` now creates its output directory before writing exported sessions.
