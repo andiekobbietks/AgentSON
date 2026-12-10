@@ -2,6 +2,17 @@
 
 All notable changes to AgentSON will be documented here. AgentSON uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Chrome DevTools MCP adapter dependency handling** — Removed implicit runtime `pip install`; the optional client is now loaded lazily and installed only through the explicit `mcp` extra.
+- **MCP telemetry default** — The adapter opts out of `mcp-use` anonymised telemetry unless the operator explicitly sets `MCP_USE_ANONYMIZED_TELEMETRY`.
+
+### Added
+
+- **MCP adapter regression coverage and setup guide** — Tests optional-dependency behaviour and documents the experimental adapter's Python requirement, installation, privacy boundary and non-runner status.
+
 ## [0.2.1] - 2026-07-08
 
 ### Added
