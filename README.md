@@ -124,6 +124,66 @@ AgentSON uses adapters to convert supported runtime records into a common repres
 
 A reader being present does not imply that every event, field or private runtime detail can be captured. Check documented limitations before relying on an export.
 
+## Device interoperability: Device Connect
+
+AgentSON is designed to preserve portable evidence of an agent's execution. It is not a device registry, device-control protocol, transport-security layer or replacement for a device platform's own operational audit facilities.
+
+A planned integration with [Device Connect](https://github.com/andiekobbietks/device-connect) explores how agent execution records can be correlated with device operations without duplicating responsibilities.
+
+### Responsibility boundaries
+
+| Component | Owns | Does not replace |
+|---|---|---|
+| **Device Connect** | Device discovery and identity, capabilities, authorisation, messaging/RPC, device-side execution and device-operation events | The agent's portable execution history |
+| **AgentSON** | The agent-side decision and tool invocation, arguments where safe to retain, linked observation, outcome and provenance | Device transport, access control or physical-device truth |
+| **OpenTelemetry** | Operational traces, spans, timing and diagnostics | Durable, portable execution evidence |
+| **MedLog** | Medical-AI interactions in clinical workflow context and what follows | Device transport logs or the full agent execution trace |
+
+Device Connect already includes an audit-logging abstraction and a MongoDB backend for device events and tool-call records. Its normal agent-tools invocation path also uses request and trace identifiers. Those facilities are useful foundations, but their existence alone does not establish that every invocation, denial, timeout, transport failure or device-side outcome is captured in a complete, durable audit trail. The integration must verify actual coverage and failure behaviour rather than assume it.
+
+### Planned AgentSON adapter
+
+The proposed adapter will map an agent's interaction with Device Connect into existing AgentSON v1.2 entries:
+
+1. Record an `action` for the agent's intended Device Connect operation.
+2. Preserve the AgentSON `tool_call_id` as the identifier for that agent-side invocation.
+3. Invoke Device Connect through its supported interface. Device Connect remains responsible for device discovery, authorisation, transport and execution.
+4. Record an `observation` correlated to the action, including the returned result or a clearly represented failure.
+5. Preserve Device Connect's native JSON-RPC request ID and any OpenTelemetry trace context as separate correlation metadata. Do not treat these identifiers as interchangeable.
+6. Capture relevant failure paths, including denied operations, timeouts, unavailable devices, transport errors and partial outcomes, where the source provides evidence.
+7. Apply data minimisation and redaction to arguments, outputs and device identifiers before records are retained or shared.
+
+An AgentSON action describes what the agent attempted. A Device Connect response describes what the device service reported. Neither should be presented as independently verified physical-world truth unless a separate trusted measurement or verification process establishes that fact.
+
+### Schema position
+
+**The initial integration targets the existing canonical AgentSON v1.2 schema. No v1.3 schema change is currently proposed or required.** The v1.2 `action` and `observation` entries already provide fields including `tool`, `args`, `output`, `tool_call_id`, `status`, `duration_ms`, `correlation_id` and `provenance`.
+
+The adapter should first preserve Device Connect-specific identifiers in an explicitly documented, interoperable representation that validates against the existing schema. A future schema proposal should be raised only if implementation and interoperability testing demonstrate a recurring requirement that cannot be represented safely and consistently in v1.2. Any such proposal must follow the project's schema governance and compatibility process.
+
+### Status and validation boundary
+
+**Planned, not implemented.**
+
+This is a planned interoperability direction, not an implemented or released AgentSON adapter. No claim is made that Device Connect currently emits complete AgentSON records, that the two projects have adopted a shared standard, or that the integration is clinically validated or establishes regulatory compliance.
+
+Before calling the integration production-ready, work must include:
+
+- An implementation and test review of Device Connect's audit logger and ordinary RPC invocation paths.
+- A documented correlation contract for AgentSON tool-call IDs, Device Connect request IDs and OpenTelemetry trace IDs.
+- Tests for success, device-reported errors, denied operations, timeouts, unavailable devices, transport failures, partial results and audit-backend failure.
+- Tests showing that sensitive arguments and outputs are redacted appropriately.
+- Validation of generated records against the canonical AgentSON v1.2 schemas.
+- Documentation of retention, integrity, access control and operational failure limitations.
+
+### Relationship to MedLog
+
+For healthcare-oriented deployments, the layers remain distinct: Device Connect records device-operation information; AgentSON records the agent's execution path; MedLog records medical-AI interaction in the clinical workflow and what followed. A future bridge may correlate relevant events across these layers, but should send MedLog only the clinically relevant information required for its workflow rather than forwarding every low-level device event.
+
+> **AgentSON records how the agent executed. MedLog records how medical AI interacted with the clinical workflow and what followed.**
+
+---
+
 ---
 
 ## Design Goals
