@@ -124,6 +124,8 @@ AgentSON uses adapters to convert supported runtime records into a common repres
 
 A reader being present does not imply that every event, field or private runtime detail can be captured. Check documented limitations before relying on an export.
 
+AgentSON's interoperability work also considers device-connected agent environments, including [Device Connect Edge](https://github.com/andiekobbietks/device-connect). This is an area of exploration, not a statement of a released integration or supported device-control capability.
+
 ---
 
 ## Design Goals
