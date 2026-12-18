@@ -31,6 +31,124 @@
 
 > Portable execution records for AI-agent workflows.
 
+
+## Project dashboard
+
+The sections below expose the project's product definition, engineering decisions, delivery workflow and release evidence directly from this README. They are expandable so contributors can inspect the detail without making the main project overview unwieldy.
+
+<details>
+<summary><strong>Product definition and delivery methodology</strong> — briefs, PRDs, epics, stories and acceptance criteria</summary>
+
+AgentSON uses an evidence-led workflow to connect product intent to implementation.
+
+- [GitHub Projects](https://github.com/andiekobbietks/AgentSON/projects) — prioritised work and delivery tracking.
+- [Open issues](https://github.com/andiekobbietks/AgentSON/issues) — requirements, defects, investigations and release blockers.
+- [Project charter](PROJECT_CHARTER.md) — purpose, scope and project status vocabulary.
+- [Contributing guide](CONTRIBUTING.md) — contribution, schema-change and pull-request expectations.
+- [Roadmap](ROADMAP.md) — planned priorities; roadmap entries are not claims of completed functionality.
+
+A work item should identify the user or problem, expected outcome, scope, exclusions, dependencies and risks. Implementation stories should carry testable acceptance criteria and identify the evidence required to close them. Spikes should be time-boxed and end with a documented decision.
+
+</details>
+
+<details>
+<summary><strong>Beta readiness and release gates</strong> — current status, criteria and release evidence</summary>
+
+**Current published status on the default branch: Alpha / pre-release.** A beta release has not been declared.
+
+- [Release-readiness PR #82](https://github.com/andiekobbietks/AgentSON/pull/82) — previous evidence-led beta-readiness work; inspect its merge status and current applicability before treating its contents as authoritative.
+- [Beta-blocking issues](https://github.com/andiekobbietks/AgentSON/issues?q=is%3Aissue+is%3Aopen+label%3Ablocks%3Abeta) — live list of issues labelled `blocks:beta`.
+- [All open issues](https://github.com/andiekobbietks/AgentSON/issues?q=is%3Aissue+is%3Aopen) — current backlog.
+- [All releases](https://github.com/andiekobbietks/AgentSON/releases) — published release history.
+- [All tags](https://github.com/andiekobbietks/AgentSON/tags) — version tags.
+
+A beta claim requires evidence from the exact release candidate commit: schema and JSONL conformance, reader/import/export fidelity within documented support, integrity and provenance behaviour, privacy controls, CLI and packaging checks, supported Python versions, documentation accuracy, and usable PWA/browser workflows. Historical CI results do not establish that a newer commit passes.
+
+</details>
+
+<details>
+<summary><strong>Active integration work and pull requests</strong> — review implementation before relying on it</summary>
+
+These links are live GitHub views. PR state and mergeability can change; a PR is not part of the default branch until merged.
+
+- [PR #62 — JSONL reader conformance and integration work](https://github.com/andiekobbietks/AgentSON/pull/62) — large integration effort touching schema conformance, provenance, security, packaging and CI. Its mergeability and current checks must be resolved before its changes are treated as delivered.
+- [PR #72](https://github.com/andiekobbietks/AgentSON/pull/72)
+- [PR #75](https://github.com/andiekobbietks/AgentSON/pull/75)
+- [PR #87](https://github.com/andiekobbietks/AgentSON/pull/87)
+- [PR #88](https://github.com/andiekobbietks/AgentSON/pull/88)
+- [All open pull requests](https://github.com/andiekobbietks/AgentSON/pulls)
+
+</details>
+
+<details>
+<summary><strong>Beta readiness work branch</strong> — audit and remediation workspace</summary>
+
+The baseline-audit workspace is [`beta/0.2.0-readiness`](https://github.com/andiekobbietks/AgentSON/tree/beta/0.2.0-readiness).
+
+It is intended to reconcile existing beta criteria, issues, pull requests and implementation evidence before adding changes. It does not change the default branch, publish a release or establish beta readiness by itself.
+
+- [Browse the branch](https://github.com/andiekobbietks/AgentSON/tree/beta/0.2.0-readiness)
+- [Compare the branch with master](https://github.com/andiekobbietks/AgentSON/compare/master...beta/0.2.0-readiness)
+- [Branch commit history](https://github.com/andiekobbietks/AgentSON/commits/beta/0.2.0-readiness)
+
+</details>
+
+<details>
+<summary><strong>Architecture decisions and engineering procedures</strong> — the rationale behind implementation</summary>
+
+- [Architecture decision records](docs/standards/adrs/) — project-level architecture history.
+- [ADR-015: canonical schema](spec/ADR-015-canonical-schema.md) — schema authority and canonical representation.
+- [ADR-016: ontology and enum reconciliation](spec/ADR-016-ontology-enum-reconciliation.md) — vocabulary consistency.
+- [ADR-017: Core versus streaming separation](spec/ADR-017-core-vs-streaming.md) — boundary between canonical records and streaming concerns.
+- [ADR-022: reader and ontology reconciliation](spec/ADR-022-reconciling-readers-with-ontology.md) — reader alignment.
+- [Engineering standards](docs/standards/README.md) — shared engineering conventions.
+- [Security policy](SECURITY.md) — responsible vulnerability reporting.
+
+Procedures and decisions on unmerged branches or pull requests are proposals until accepted into the default branch. Always check the source file's branch and review status.
+
+</details>
+
+<details>
+<summary><strong>Automation, tests and verification</strong> — inspect what runs and what it proves</summary>
+
+- [GitHub Actions](https://github.com/andiekobbietks/AgentSON/actions) — workflow runs and their commit-specific outcomes.
+- [CI workflow](.github/workflows/ci.yml) — automated checks configured in the repository.
+- [Test suite](tests/) — automated tests and synthetic fixtures.
+- [Schema directory](spec/) — versioned schemas and specification artefacts.
+- [Reader implementations](readers/) — source-specific adapters.
+- [Importers](importers/) and [exporters](exporters/) — interchange paths.
+- [PWA viewer](docs/viewer/) and [offline PWA](pwa/) — browser-facing inspection interfaces.
+
+A green workflow only proves the checks that actually ran. It does not, by itself, prove complete source capture, lossless conversion, clinical suitability, legal compliance or production readiness. Browser acceptance checks should exercise rendered pages at desktop and narrow mobile widths, including cookie overlays, navigation, keyboard access and primary user journeys where those features exist.
+
+</details>
+
+<details>
+<summary><strong>Healthcare provenance, synthetic examples and MedLog context</strong> — domain scope and safeguards</summary>
+
+- [Libre reader](readers/libre.py) — supported FreeStyle Libre CSV ingestion.
+- [Synthetic examples](examples/) — fixtures for demonstrations and tests.
+- [MedLog interoperability context](https://medlogprotocol.ai/) — related clinical-workflow provenance work.
+
+AgentSON records technical agent execution and source provenance. It is not a clinical record system, diagnostic device or proof of healthcare regulatory compliance. Use synthetic data in public fixtures; never commit identifiable patient records, raw health exports, credentials or confidential traces.
+
+</details>
+
+<details>
+<summary><strong>Repository governance and contribution</strong> — how changes are proposed and reviewed</summary>
+
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Support](SUPPORT.md)
+- [Project charter](PROJECT_CHARTER.md)
+- [Changelog](CHANGELOG.md)
+- [Citation metadata](CITATION.cff)
+
+Changes should be reviewable, tested against their stated acceptance criteria and accompanied by evidence. Do not infer that a feature is supported solely because it appears in a roadmap, README diagram, issue or unmerged pull request.
+
+</details>
+
 ---
 
 ## Why I started AgentSON
